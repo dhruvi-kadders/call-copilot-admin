@@ -1,0 +1,21 @@
+import { desktopRoute } from '@/lib/desktop/route'
+import { json } from '@/lib/http'
+import { desktopSettings, getAppSettings } from '@/lib/settings'
+import { serviceClient } from '@/lib/supabase/service'
+
+/** Who am I, hours left, any running session, and current defaults. */
+export const GET = desktopRoute(async (_req, { userId }) => {
+  const db = serviceClient()
+  const [{ data: profile }, { data: balance }, { data: running }, settings] = await Promise.all([
+    db.from('profiles').select('id, full_name, email').eq('id', userId).single(),
+    db.from('balances').select('minutes').eq('user_id', userId).single(),
+    db.from('usage_sessions').select('id, kind, title, started_at').eq('user_id', userId).eq('status', 'running').maybeSingle(),
+    getAppSettings()
+  ])
+  return json({
+    user: { id: userId, name: profile?.full_name ?? '', email: profile?.email ?? '' },
+    minutesLeft: balance?.minutes ?? 0,
+    runningSession: running ? { usageId: running.id, kind: running.kind, title: running.title, startedAt: running.started_at } : null,
+    settings: desktopSettings(settings)
+  })
+})

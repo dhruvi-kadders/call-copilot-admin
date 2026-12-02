@@ -1,0 +1,108 @@
+'use server'
+import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+import { runAction, type ActionResult } from '@/lib/actions'
+import { requireAdmin } from '@/lib/auth/admin'
+import { codeExpiry, generateAccessCode, hashAccessCode } from '@/lib/desktop/crypto'
+import { sendAccessCodeEmail } from '@/lib/email'
+import { serverEnv } from '@/lib/env'
+import { AppError } from '@/lib/errors'
+import { hoursLabel } from '@/lib/format'
+import { rpc, serviceClient } from '@/lib/supabase/service'
+
+const id = z.string().uuid()
+const minutesFromHours = z.coerce.number().min(-10_000).max(10_000).transform((h) => Math.round(h * 60))
+
+function parse<S extends z.ZodType>(schema: S, value: unknown): z.infer<S> {
+  const r = schema.safeParse(value)
+  if (!r.success) throw new AppError('invalid_request', 400, r.error.issues[0]?.message ?? 'Invalid input.')
+  return r.data
+}
+
+export interface CodeResult {
+  candidateId: string
+  name: string
+  email: string
+  code: string
+  emailed: boolean
+  minutes: number
+}
+
+const createSchema = z.object({
+  fullName: z.string().trim().min(1, 'Enter a name.').max(120),
+  email: z.string().trim().toLowerCase().email('Enter a valid email.'),
+  hours: z.coerce.number().min(0, 'Hours cannot be negative.').max(1000, 'That is a lot of hours.'),
+  sendEmail: z.boolean()
+})
+
+export async function createCandidate(input: z.input<typeof createSchema>): Promise<ActionResult<CodeResult>> {
+  return runAction(async () => {
+    const admin = await requireAdmin()
+    const v = parse(createSchema, input)
+    const minutes = Math.round(v.hours * 60)
+    const code = generateAccessCode()
+    const candidateId = await rpc<string>('create_candidate', {
+      p_actor: admin.id,
+      p_full_name: v.fullName,
+      p_email: v.email,
+      p_minutes: minutes,
+      p_code_hash: hashAccessCode(serverEnv().APP_JWT_SECRET, code),
+      p_code_expires: codeExpiry().toISOString()
+    })
+    const emailed = v.sendEmail ? await sendAccessCodeEmail(v.email, v.fullName, code, hoursLabel(minutes)) : false
+    revalidatePath('/candidates')
+    return { candidateId, name: v.fullName, email: v.email, code, emailed, minutes }
+  })
+}
+
+export async function adjustHours(input: { candidateId: string; hours: number; note?: string }): Promise<ActionResult<{ minutesLeft: number }>> {
+  return runAction(async () => {
+    const admin = await requireAdmin()
+    const candidateId = parse(id, input.candidateId)
+    const delta = parse(minutesFromHours, input.hours)
+    if (delta === 0) throw new AppError('invalid_minutes', 400, 'Enter a number of hours.')
+    const note = parse(z.string().max(300).optional(), input.note)
+    const minutesLeft = await rpc<number>('adjust_minutes', { p_actor: admin.id, p_user: candidateId, p_delta: delta, p_note: note ?? null })
+    revalidatePath(`/candidates/${candidateId}`)
+    revalidatePath('/candidates')
+    return { minutesLeft }
+  })
+}
+
+export async function regenerateCode(input: { candidateId: string; sendEmail: boolean }): Promise<ActionResult<CodeResult>> {
+  return runAction(async () => {
+    const admin = await requireAdmin()
+    const candidateId = parse(id, input.candidateId)
+    const code = generateAccessCode()
+    await rpc('regenerate_code', {
+      p_actor: admin.id,
+      p_user: candidateId,
+      p_code_hash: hashAccessCode(serverEnv().APP_JWT_SECRET, code),
+      p_code_expires: codeExpiry().toISOString()
+    })
+    const { data: c } = await serviceClient().from('candidate_overview').select('full_name, email, minutes_left').eq('id', candidateId).single()
+    const emailed = input.sendEmail && c ? await sendAccessCodeEmail(c.email, c.full_name, code, hoursLabel(c.minutes_left)) : false
+    revalidatePath(`/candidates/${candidateId}`)
+    revalidatePath('/candidates')
+    return { candidateId, name: c?.full_name ?? '', email: c?.email ?? '', code, emailed, minutes: c?.minutes_left ?? 0 }
+  })
+}
+
+export async function resetDevice(candidateId: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const admin = await requireAdmin()
+    await rpc('reset_device', { p_actor: admin.id, p_user: parse(id, candidateId) })
+    revalidatePath(`/candidates/${candidateId}`)
+    return undefined
+  })
+}
+
+export async function revokeCandidate(candidateId: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const admin = await requireAdmin()
+    await rpc('revoke_candidate', { p_actor: admin.id, p_user: parse(id, candidateId) })
+    revalidatePath(`/candidates/${candidateId}`)
+    revalidatePath('/candidates')
+    return undefined
+  })
+}
