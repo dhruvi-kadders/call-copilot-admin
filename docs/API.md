@@ -34,7 +34,8 @@ Response:
   "accessToken": "…",
   "expiresIn": 900,
   "refreshToken": "…",
-  "user": { "id": "…", "name": "Priya Mehta", "email": "priya@…" }
+  "user": { "id": "…", "name": "Priya Mehta", "email": "priya@…" },
+  "allowOwnKeys": false
 }
 ```
 
@@ -44,6 +45,8 @@ Response:
   - `invalid_code` (401)
   - `device_mismatch` (403)
   - `rate_limited` (429, more than 10 tries per 15 minutes per IP)
+
+`allowOwnKeys` is the admin's per-candidate switch. When it's `true`, the desktop app shows the API keys section in Settings; otherwise that section is hidden.
 
 ### `POST /auth/refresh`
 
@@ -64,6 +67,7 @@ Response:
 ```json
 {
   "user": { "id": "…", "name": "…", "email": "…" },
+  "allowOwnKeys": false,
   "minutesLeft": 154,
   "runningSession": null,
   "settings": {

@@ -88,6 +88,17 @@ export async function regenerateCode(input: { candidateId: string; sendEmail: bo
   })
 }
 
+/** Shows or hides the API keys section in this candidate's desktop app. */
+export async function setOwnKeys(input: { candidateId: string; allow: boolean }): Promise<ActionResult> {
+  return runAction(async () => {
+    const admin = await requireAdmin()
+    const candidateId = parse(id, input.candidateId)
+    await rpc('set_allow_own_keys', { p_actor: admin.id, p_user: candidateId, p_allow: input.allow === true })
+    revalidatePath(`/candidates/${candidateId}`)
+    return undefined
+  })
+}
+
 export async function resetDevice(candidateId: string): Promise<ActionResult> {
   return runAction(async () => {
     const admin = await requireAdmin()

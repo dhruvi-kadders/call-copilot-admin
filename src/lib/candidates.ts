@@ -10,6 +10,7 @@ export interface CandidateOverview {
   minutes_left: number
   minutes_used: number
   is_live: boolean
+  allow_own_keys: boolean
 }
 
 export type CandidateState = 'Live' | 'Active' | 'Not signed in' | 'Out of credits' | 'Revoked'

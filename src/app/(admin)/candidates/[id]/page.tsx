@@ -7,6 +7,7 @@ import { durationBetween, formatDateTime, formatMinutes, hours } from '@/lib/for
 import { userClient } from '@/lib/supabase/server'
 import type { LedgerRow, UsageSession } from '@/lib/types'
 import { CandidateActions } from './CandidateActions'
+import { OwnKeysToggle } from './OwnKeysToggle'
 
 export const metadata: Metadata = { title: 'Candidate' }
 
@@ -62,6 +63,8 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
           </dl>
         </section>
       </div>
+
+      <OwnKeysToggle candidateId={c.id} allowed={c.allow_own_keys} />
 
       <section className="card">
         <nav className="tabs" aria-label="Candidate tabs">

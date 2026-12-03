@@ -3,6 +3,24 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { browserClient } from '@/lib/supabase/browser'
 
+/** Turns Supabase sign-in errors into a specific message instead of a generic one. */
+function signInMessage(err: { code?: string; status?: number; message: string }): string {
+  switch (err.code) {
+    case 'invalid_credentials':
+      return 'Wrong email or password.'
+    case 'email_not_confirmed':
+      return 'This email is not confirmed yet. Use the invite link, or ask a super admin to confirm it in Supabase.'
+    case 'user_banned':
+      return 'This account has been removed. Ask a super admin to invite you again.'
+    case 'over_request_rate_limit':
+    case 'over_email_send_rate_limit':
+      return 'Too many attempts. Wait a minute and try again.'
+  }
+  if (!err.status || err.status >= 500) return 'Could not reach the sign-in service. Check your connection and the Supabase settings.'
+  if (err.status === 401 || err.status === 403) return 'The site is not configured correctly (Supabase key). Ask the developer to check NEXT_PUBLIC_SUPABASE_ANON_KEY.'
+  return 'Sign-in failed: ' + err.message
+}
+
 export function LoginForm() {
   const router = useRouter()
   const [mode, setMode] = useState<'password' | 'reset'>('password')
@@ -30,7 +48,7 @@ export function LoginForm() {
     const { error: err } = await supabase.auth.signInWithPassword({ email, password: String(form.get('password') ?? '') })
     if (err) {
       setBusy(false)
-      setError('Wrong email or password.')
+      setError(signInMessage(err))
       return
     }
     router.replace('/candidates')

@@ -210,6 +210,16 @@ describe.skipIf(!URL_)('database schema', () => {
     expect((await one<{ n: number }>('select count(*)::int n from vault.secrets')).n).toBe(1)
   })
 
+  it('lets admins switch the own-API-keys option per candidate', async () => {
+    const id = await newCandidate()
+    expect((await one<{ a: boolean }>('select allow_own_keys a from profiles where id = $1', [id])).a).toBe(false)
+    await q('select set_allow_own_keys($1, $2, true)', [adminId, id])
+    expect((await one<{ a: boolean }>('select allow_own_keys a from candidate_overview where id = $1', [id])).a).toBe(true)
+    expect((await one<{ action: string }>(`select action from audit_log where target_user_id = $1 order by id desc limit 1`, [id])).action).toBe('candidate.own_keys_on')
+    await fails('select set_allow_own_keys($1, $2, true)', [id, id], 'not_allowed')
+    await fails('select set_allow_own_keys($1, $2, true)', [adminId, superId], 'candidate_not_found')
+  })
+
   describe('row level security', () => {
     async function as<T>(authUser: string | null, sql: string, params: unknown[] = []): Promise<T[]> {
       await db.query('savepoint rls')

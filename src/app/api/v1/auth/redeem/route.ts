@@ -24,12 +24,13 @@ export async function POST(req: Request) {
       p_refresh_hash: hashSecret(secret, refreshToken, 'refresh')
     })
     const accessToken = await signAccessToken(secret, { userId, deviceId })
-    const { data: profile } = await serviceClient().from('profiles').select('full_name, email').eq('id', userId).single()
+    const { data: profile } = await serviceClient().from('profiles').select('full_name, email, allow_own_keys').eq('id', userId).single()
     return json({
       accessToken,
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       refreshToken,
-      user: { id: userId, name: profile?.full_name ?? '', email: profile?.email ?? '' }
+      user: { id: userId, name: profile?.full_name ?? '', email: profile?.email ?? '' },
+      allowOwnKeys: profile?.allow_own_keys === true
     })
   } catch (err) {
     return errorResponse(err)
