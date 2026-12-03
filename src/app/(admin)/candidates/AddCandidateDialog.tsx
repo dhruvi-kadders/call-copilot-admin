@@ -28,8 +28,7 @@ export function AddCandidateDialog({ open, onClose }: { open: boolean; onClose: 
       const r = await createCandidate({
         fullName: String(f.get('fullName') ?? ''),
         email: String(f.get('email') ?? ''),
-        hours,
-        sendEmail: f.get('sendEmail') === 'on'
+        hours
       })
       if (r.ok) setResult(r.data)
       else setError(r.error)
@@ -73,10 +72,7 @@ export function AddCandidateDialog({ open, onClose }: { open: boolean; onClose: 
             )}
             <small>1 credit = 1 hour. Usage is counted per minute.</small>
           </fieldset>
-          <label className="check">
-            <input type="checkbox" name="sendEmail" defaultChecked />
-            Email the access code to the candidate
-          </label>
+          <p className="muted" style={{ margin: 0 }}>The access code is emailed to the candidate and shown to you once.</p>
           {error && <p className="form-error" role="alert">{error}</p>}
         </div>
         <div className="dialog-foot">

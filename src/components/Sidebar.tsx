@@ -10,7 +10,7 @@ function initials(name: string): string {
 
 function SideLink({ href, icon, label }: { href: string; icon: IconName; label: string }) {
   const path = usePathname()
-  const active = path === href || path.startsWith(href + '/') || (href === '/candidates' && path.startsWith('/sessions'))
+  const active = path === href || path.startsWith(href + '/')
   return (
     <Link className="side-link" href={href} aria-current={active ? 'page' : undefined}>
       <Icon name={icon} size={17} />
@@ -30,6 +30,7 @@ export function Sidebar({ admin }: { admin: AdminUser }) {
       </Link>
       <nav aria-label="Main" style={{ display: 'contents' }}>
         <SideLink href="/candidates" icon="users" label="Candidates" />
+        <SideLink href="/sessions" icon="pulse" label="Sessions" />
         {isSuper && (
           <>
             <span className="side-section">Super admin</span>

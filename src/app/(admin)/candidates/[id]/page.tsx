@@ -47,10 +47,25 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
       </div>
 
       <div className="grid-2">
-        <section className="card card-body" aria-label="Hours">
-          <span className="muted">Hours left</span>
-          <div className="big-hours num">{formatMinutes(c.minutes_left)}</div>
-          <p className="muted" style={{ margin: '4px 0 0' }}>{hours(c.minutes_used)} h used in total</p>
+        <section className="card card-body" aria-label="Hours and credits">
+          <div className="credit-stats">
+            <div>
+              <span className="muted">Hours left</span>
+              <div className="big-hours num">{formatMinutes(c.minutes_left)}</div>
+            </div>
+            <div>
+              <span className="muted">Credits used</span>
+              <div className="big-hours num">{hours(c.minutes_used)}</div>
+            </div>
+            <div>
+              <span className="muted">Credits given</span>
+              <div className="big-hours num">{hours(c.minutes_used + c.minutes_left)}</div>
+            </div>
+          </div>
+          <div className="bar" style={{ width: '100%', marginTop: 14 }} aria-hidden="true">
+            <i className={c.minutes_left <= 0 ? 'full' : ''} style={{ width: `${c.minutes_used + c.minutes_left ? Math.min(100, Math.round((c.minutes_used / (c.minutes_used + c.minutes_left)) * 100)) : 0}%` }} />
+          </div>
+          <p className="muted" style={{ margin: '8px 0 0', fontSize: 12.5 }}>1 credit = 1 hour. Usage is counted per minute.</p>
         </section>
         <section className="card card-body" aria-label="Details">
           <dl className="kv" style={{ margin: 0 }}>

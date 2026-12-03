@@ -25,14 +25,15 @@ export interface CodeResult {
   email: string
   code: string
   emailed: boolean
+  /** Why the email wasn't sent (shown to the admin). */
+  emailError: string | null
   minutes: number
 }
 
 const createSchema = z.object({
   fullName: z.string().trim().min(1, 'Enter a name.').max(120),
   email: z.string().trim().toLowerCase().email('Enter a valid email.'),
-  hours: z.coerce.number().min(0, 'Hours cannot be negative.').max(1000, 'That is a lot of hours.'),
-  sendEmail: z.boolean()
+  hours: z.coerce.number().min(0, 'Hours cannot be negative.').max(1000, 'That is a lot of hours.')
 })
 
 export async function createCandidate(input: z.input<typeof createSchema>): Promise<ActionResult<CodeResult>> {
@@ -49,9 +50,9 @@ export async function createCandidate(input: z.input<typeof createSchema>): Prom
       p_code_hash: hashAccessCode(serverEnv().APP_JWT_SECRET, code),
       p_code_expires: codeExpiry().toISOString()
     })
-    const emailed = v.sendEmail ? await sendAccessCodeEmail(v.email, v.fullName, code, hoursLabel(minutes)) : false
+    const mail = await sendAccessCodeEmail(v.email, v.fullName, code, hoursLabel(minutes), true)
     revalidatePath('/candidates')
-    return { candidateId, name: v.fullName, email: v.email, code, emailed, minutes }
+    return { candidateId, name: v.fullName, email: v.email, code, emailed: mail.sent, emailError: mail.sent ? null : mail.reason, minutes }
   })
 }
 
@@ -69,7 +70,7 @@ export async function adjustHours(input: { candidateId: string; hours: number; n
   })
 }
 
-export async function regenerateCode(input: { candidateId: string; sendEmail: boolean }): Promise<ActionResult<CodeResult>> {
+export async function regenerateCode(input: { candidateId: string }): Promise<ActionResult<CodeResult>> {
   return runAction(async () => {
     const admin = await requireAdmin()
     const candidateId = parse(id, input.candidateId)
@@ -81,10 +82,20 @@ export async function regenerateCode(input: { candidateId: string; sendEmail: bo
       p_code_expires: codeExpiry().toISOString()
     })
     const { data: c } = await serviceClient().from('candidate_overview').select('full_name, email, minutes_left').eq('id', candidateId).single()
-    const emailed = input.sendEmail && c ? await sendAccessCodeEmail(c.email, c.full_name, code, hoursLabel(c.minutes_left)) : false
+    const mail = c
+      ? await sendAccessCodeEmail(c.email, c.full_name, code, hoursLabel(c.minutes_left), false)
+      : ({ sent: false, reason: 'Candidate not found.' } as const)
     revalidatePath(`/candidates/${candidateId}`)
     revalidatePath('/candidates')
-    return { candidateId, name: c?.full_name ?? '', email: c?.email ?? '', code, emailed, minutes: c?.minutes_left ?? 0 }
+    return {
+      candidateId,
+      name: c?.full_name ?? '',
+      email: c?.email ?? '',
+      code,
+      emailed: mail.sent,
+      emailError: mail.sent ? null : mail.reason,
+      minutes: c?.minutes_left ?? 0
+    }
   })
 }
 

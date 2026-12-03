@@ -104,9 +104,8 @@ export function CandidateActions(props: { candidateId: string; name: string; min
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              const sendEmail = new FormData(e.currentTarget).get('sendEmail') === 'on'
               start(async () => {
-                const r = await regenerateCode({ candidateId: props.candidateId, sendEmail })
+                const r = await regenerateCode({ candidateId: props.candidateId })
                 if (r.ok) setCode(r.data)
                 else setError(r.error)
               })
@@ -114,7 +113,7 @@ export function CandidateActions(props: { candidateId: string; name: string; min
           >
             <div className="dialog-body">
               <p style={{ margin: 0 }}>The old code stops working and {props.name} is signed out of the desktop app. They sign in again with the new code, on any computer.</p>
-              <label className="check"><input type="checkbox" name="sendEmail" defaultChecked /> Email the new code</label>
+              <p className="muted" style={{ margin: 0 }}>The new code is emailed to the candidate and shown to you once.</p>
               {error && <p className="form-error" role="alert">{error}</p>}
             </div>
             <div className="dialog-foot">

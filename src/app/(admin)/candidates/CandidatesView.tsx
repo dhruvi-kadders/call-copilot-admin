@@ -48,7 +48,7 @@ export function CandidatesView({ rows }: { rows: CandidateOverview[] }) {
               <thead>
                 <tr>
                   <th>Candidate</th>
-                  <th>Hours used</th>
+                  <th>Credits used</th>
                   <th>Status</th>
                   <th>Last active</th>
                   <th><span className="sr-only">Actions</span></th>
@@ -65,7 +65,7 @@ export function CandidatesView({ rows }: { rows: CandidateOverview[] }) {
                         <div className="cell-2"><span>{r.full_name}</span><span>{r.email}</span></div>
                       </td>
                       <td>
-                        <span className="num"><strong>{hours(r.minutes_used)}</strong> / {hours(total)} h</span>
+                        <span className="num"><strong>{hours(r.minutes_used)}</strong> / {hours(total)} · {hours(r.minutes_left)} h left</span>
                         <div className="bar" aria-hidden="true"><i className={r.minutes_left <= 0 ? 'full' : ''} style={{ width: `${pct}%` }} /></div>
                       </td>
                       <td><span className={`chip chip-${STATE_TONE[s]} ${s === 'Live' ? 'chip-live' : ''}`}>{s}</span></td>

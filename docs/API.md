@@ -69,6 +69,7 @@ Response:
   "user": { "id": "…", "name": "…", "email": "…" },
   "allowOwnKeys": false,
   "minutesLeft": 154,
+  "minutesUsed": 66,
   "runningSession": null,
   "settings": {
     "answerModel": "claude-sonnet-4-5",
