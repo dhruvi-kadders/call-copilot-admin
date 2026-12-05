@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import './globals.css'
+import './markdown.css'
 
 export const metadata: Metadata = {
   title: { default: 'Call Copilot Admin', template: '%s · Call Copilot Admin' },

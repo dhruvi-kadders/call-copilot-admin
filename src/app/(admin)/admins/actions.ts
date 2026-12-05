@@ -5,13 +5,19 @@ import { runAction, type ActionResult } from '@/lib/actions'
 import { requireAdmin } from '@/lib/auth/admin'
 import { serverEnv } from '@/lib/env'
 import { AppError } from '@/lib/errors'
+import { ALL_PERMISSIONS, isPermission, type Permission } from '@/lib/permissions'
 import { rpc, serviceClient } from '@/lib/supabase/service'
 
 const inviteSchema = z.object({
   fullName: z.string().trim().min(1, 'Enter a name.').max(120),
   email: z.string().trim().toLowerCase().email('Enter a valid email.'),
-  role: z.enum(['admin', 'super_admin'])
+  role: z.enum(['admin', 'super_admin']),
+  permissions: z.array(z.string()).optional()
 })
+
+function cleanPermissions(list: string[] | undefined): Permission[] {
+  return (list ?? ALL_PERMISSIONS).filter(isPermission)
+}
 
 async function findAuthUserId(email: string): Promise<string | null> {
   const auth = serviceClient().auth.admin
@@ -46,7 +52,10 @@ export async function inviteAdmin(input: z.input<typeof inviteSchema>): Promise<
       await auth.updateUserById(authUserId, { ban_duration: 'none' })
       emailed = false
     }
-    await rpc('upsert_admin', { p_actor: actor.id, p_auth_user: authUserId, p_email: v.email, p_full_name: v.fullName, p_role: v.role })
+    const profileId = await rpc<string>('upsert_admin', { p_actor: actor.id, p_auth_user: authUserId, p_email: v.email, p_full_name: v.fullName, p_role: v.role })
+    if (v.role === 'admin') {
+      await rpc('set_admin_permissions', { p_actor: actor.id, p_target: profileId, p_permissions: cleanPermissions(v.permissions) })
+    }
     revalidatePath('/admins')
     return { emailed }
   })
@@ -71,6 +80,17 @@ export async function removeAdmin(profileId: string): Promise<ActionResult> {
       const auth = serviceClient().auth.admin
       await auth.updateUserById(authUserId, { ban_duration: '876000h' })
     }
+    revalidatePath('/admins')
+    return undefined
+  })
+}
+
+/** Super admins only: choose what an admin may do. */
+export async function setAdminPermissions(input: { profileId: string; permissions: string[] }): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin({ superAdmin: true })
+    const profileId = z.string().uuid().parse(input.profileId)
+    await rpc('set_admin_permissions', { p_actor: actor.id, p_target: profileId, p_permissions: cleanPermissions(input.permissions) })
     revalidatePath('/admins')
     return undefined
   })

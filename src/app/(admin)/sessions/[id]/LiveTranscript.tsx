@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { browserClient } from '@/lib/supabase/browser'
 import type { SessionMessage } from '@/lib/types'
+import { Markdown, startsWithQuestion } from '@/components/Markdown'
 
 const time = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(iso))
 
@@ -54,8 +55,8 @@ export function LiveTranscript({ usageId, initial, live }: { usageId: string; in
           {answers.map((m) => (
             <article key={m.seq} className="answer">
               <div className="meta muted" style={{ fontSize: 12 }}>{time(m.at)}</div>
-              {m.question && <div className="q">{m.question}</div>}
-              <div className="a">{m.text}</div>
+              {m.question && !startsWithQuestion(m.text) && <div className="q">{m.question}</div>}
+              <div className="a"><Markdown text={m.text} /></div>
             </article>
           ))}
         </div>

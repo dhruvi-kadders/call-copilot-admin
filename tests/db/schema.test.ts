@@ -220,6 +220,33 @@ describe.skipIf(!URL_)('database schema', () => {
     await fails('select set_allow_own_keys($1, $2, true)', [adminId, superId], 'candidate_not_found')
   })
 
+  it('enforces per-admin permissions; super admins can always do everything', async () => {
+    const id = await newCandidate(60)
+    await q(`select set_admin_permissions($1, $2, array['view_sessions'])`, [superId, adminId])
+    await fails(`select create_candidate($1, 'X', 'x@x.com', 60, 'hx', now() + interval '1 day')`, [adminId], 'not_allowed')
+    await fails('select adjust_minutes($1, $2, 60, null)', [adminId, id], 'not_allowed')
+    await fails(`select regenerate_code($1, $2, 'h9', now() + interval '1 day')`, [adminId, id], 'not_allowed')
+    await fails('select reset_device($1, $2)', [adminId, id], 'not_allowed')
+    await fails('select revoke_candidate($1, $2)', [adminId, id], 'not_allowed')
+    await fails('select set_allow_own_keys($1, $2, true)', [adminId, id], 'not_allowed')
+    await fails('select log_transcript_view($1, gen_random_uuid())', [adminId], 'not_allowed')
+    // Super admins ignore the list
+    await q(`select set_admin_permissions($1, $2, array[]::text[])`, [superId, superId])
+    expect((await one<{ m: number }>('select adjust_minutes($1, $2, 60, null) m', [superId, id])).m).toBe(120)
+    // Grant one back
+    await q(`select set_admin_permissions($1, $2, array['manage_credits', 'manage_credits'])`, [superId, adminId])
+    expect((await one<{ p: string[] }>('select permissions p from profiles where id = $1', [adminId])).p).toEqual(['manage_credits'])
+    expect((await one<{ m: number }>('select adjust_minutes($1, $2, -30, null) m', [adminId, id])).m).toBe(90)
+    await fails(`select set_admin_permissions($1, $2, array['fly'])`, [superId, adminId], 'invalid_permission')
+    await fails(`select set_admin_permissions($1, $2, array['manage_credits'])`, [adminId, superId], 'not_allowed')
+  })
+
+  it('new admins get every permission by default', async () => {
+    expect((await one<{ p: string[] }>('select permissions p from profiles where id = $1', [adminId])).p).toEqual([
+      'add_candidates', 'manage_credits', 'manage_access', 'view_sessions', 'view_transcripts', 'manage_api_keys_switch'
+    ])
+  })
+
   describe('row level security', () => {
     async function as<T>(authUser: string | null, sql: string, params: unknown[] = []): Promise<T[]> {
       await db.query('savepoint rls')
@@ -250,6 +277,18 @@ describe.skipIf(!URL_)('database schema', () => {
       const rows = await as<{ minutes_left: number; minutes_used: number; is_live: boolean }>(ADMIN_AUTH, 'select * from candidate_overview where id = $1', [id])
       expect(rows[0]).toMatchObject({ minutes_left: 59, minutes_used: 1, is_live: true })
       expect((await as('00000000-0000-0000-0000-00000000ffff', 'select * from candidate_overview')).length).toBe(0)
+    })
+
+    it('hides transcripts from admins without the view_transcripts permission', async () => {
+      const id = await newCandidate(60, 'c-tr')
+      await q(`select redeem_code('c-tr', 'dev', 'r')`)
+      const s = await one<{ usage_id: string }>(`select * from start_usage($1, 'live', '', 'dev')`, [id])
+      await q(`select append_messages($1, $2, '[{"seq":1,"type":"transcript","speaker":"them","text":"Hi","at":"2026-12-03T10:00:00Z"}]'::jsonb)`, [id, s.usage_id])
+      expect((await as(ADMIN_AUTH, 'select * from session_messages')).length).toBe(1)
+      await q(`select set_admin_permissions($1, $2, array['view_sessions'])`, [superId, adminId])
+      expect((await as(ADMIN_AUTH, 'select * from session_messages')).length).toBe(0)
+      expect((await as(ADMIN_AUTH, 'select * from usage_sessions')).length).toBe(1)
+      expect((await as(SUPER_AUTH, 'select * from session_messages')).length).toBe(1)
     })
 
     it('shows nothing to signed-in users without an admin profile or to revoked admins', async () => {

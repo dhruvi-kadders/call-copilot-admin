@@ -10,12 +10,24 @@ import { getAppSettings } from '@/lib/settings'
 
 export const maxDuration = 60
 const limiter = new RateLimiter(60, 60_000)
+const previewLimiter = new RateLimiter(10, 60_000)
+const PREVIEW_MAX_CHARS = 300
 
-/** Fallback text-to-speech proxy: streams raw 16-bit PCM (linear16, no container). */
+/**
+ * Text-to-speech for the mock interviewer: streams raw 16-bit PCM (linear16, no container).
+ * Needs a running session, except short voice previews on the setup screen (rate-limited).
+ */
 export const POST = desktopRoute(async (req, { userId }) => {
   if (!limiter.take(userId)) throw new AppError('rate_limited', 429, 'Too many requests.')
-  await requireRunningSession(userId)
   const { text, voice, sampleRate } = await parseJson(req, speakSchema)
+  const running = await requireRunningSession(userId).then(
+    () => true,
+    () => false
+  )
+  if (!running) {
+    if (text.length > PREVIEW_MAX_CHARS) throw new AppError('no_session', 409, 'Start a session first.')
+    if (!previewLimiter.take(userId)) throw new AppError('rate_limited', 429, 'Too many voice previews. Try again in a minute.')
+  }
   const [key, settings] = await Promise.all([getProviderKey('deepgram'), getAppSettings()])
   const model = voice && isAllowedVoice(voice) ? voice : settings.default_voice
   const url = `${DEEPGRAM_API}/v1/speak?model=${encodeURIComponent(model)}&encoding=linear16&sample_rate=${sampleRate}&container=none`

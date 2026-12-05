@@ -24,7 +24,8 @@ const DB_ERRORS: Record<string, [number, string]> = {
   cannot_change_self: [400, 'You cannot change your own role.'],
   last_super_admin: [400, 'There must always be at least one super admin.'],
   invalid_role: [400, 'Invalid role.'],
-  invalid_key: [400, 'That key looks too short.']
+  invalid_key: [400, 'That key looks too short.'],
+  invalid_permission: [400, 'Unknown permission.']
 }
 
 /** Turns a Postgres/PostgREST error raised by our SQL functions into an AppError. */

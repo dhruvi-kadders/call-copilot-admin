@@ -1,0 +1,65 @@
+/* AI answer formatting, same as the desktop app (adapted to the light admin theme). */
+.md { color: var(--text-2); line-height: 1.55; }
+.md p { margin: 0 0 8px; }
+.md p:last-child { margin-bottom: 0; }
+.md .sec { margin: 10px 0 4px; line-height: 1.5; }
+.md .sec:first-child { margin-top: 0; }
+.md .sec strong { font-weight: 650; }
+.md .sec-icon { margin-right: 5px; }
+.md ul, .md ol { margin: 2px 0 8px; padding-left: 20px; }
+.md li { margin: 3px 0; }
+.md li::marker { color: currentColor; opacity: 0.7; }
+
+.md .ic {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font: 0.86em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #1d4ed8;
+  background: #eff6ff;
+  white-space: nowrap;
+}
+.md .math { font-family: 'Times New Roman', Georgia, serif; font-style: italic; font-size: 1.08em; }
+.md .math sup { font-size: 0.7em; }
+
+.code-block {
+  margin: 6px 0 10px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #17181b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.code-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px 0 12px;
+  font: 11px ui-monospace, Menlo, monospace;
+  color: #8b8e96;
+}
+.code-copy {
+  display: grid; place-items: center;
+  min-width: 24px; height: 22px; padding: 0 5px; gap: 4px;
+  grid-auto-flow: column; font: 11px ui-monospace, Menlo, monospace;
+  border: 0; border-radius: 5px;
+  background: transparent; color: #8b8e96;  
+}
+.code-copy:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); color: #e6e6e6; }
+.code-copy:disabled { opacity: 0.35; cursor: default; }
+.code-block pre { margin: 0; padding: 6px 12px 12px; overflow-x: auto; }
+.code-block code {
+  font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #d4d4d4;
+  white-space: pre;
+  user-select: text;
+}
+
+/* Syntax colours (VS Code dark-ish) */
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-meta .hljs-keyword { color: #c586c0; }
+.hljs-type, .hljs-title.class_, .hljs-class .hljs-title { color: #4ec9b0; }
+.hljs-title, .hljs-title.function_, .hljs-function .hljs-title { color: #dcdcaa; }
+.hljs-string, .hljs-regexp, .hljs-char { color: #ce9178; }
+.hljs-number { color: #b5cea8; }
+.hljs-comment, .hljs-quote { color: #6a9955; font-style: italic; }
+.hljs-params, .hljs-variable, .hljs-attr { color: #9cdcfe; }
+.hljs-meta, .hljs-doctag { color: #569cd6; }
+.hljs-operator, .hljs-punctuation { color: #d4d4d4; }
+
+.code-copy.done { color: #3ecf6e; }

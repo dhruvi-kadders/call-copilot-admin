@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation'
 import { Icon } from '@/components/Icon'
 import { candidateState, STATE_TONE, type CandidateOverview } from '@/lib/candidates'
 import { durationBetween, formatDateTime, formatMinutes, hours } from '@/lib/format'
+import { requireAdminPage } from '@/lib/auth/admin'
+import { can } from '@/lib/permissions'
+import { NoAccess } from '@/components/NoAccess'
 import { userClient } from '@/lib/supabase/server'
 import type { LedgerRow, UsageSession } from '@/lib/types'
 import { CandidateActions } from './CandidateActions'
@@ -17,13 +20,18 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
   const { id } = await props.params
   const { tab } = await props.searchParams
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
+  const admin = await requireAdminPage()
+  const canSessions = can(admin, 'view_sessions')
+  const canTranscripts = can(admin, 'view_transcripts')
   const supabase = await userClient()
   const { data: c } = await supabase.from('candidate_overview').select('*').eq('id', id).maybeSingle<CandidateOverview>()
   if (!c) notFound()
 
   const [{ data: creator }, { data: sessions }, { data: ledger }] = await Promise.all([
     c.created_by ? supabase.from('profiles').select('full_name').eq('id', c.created_by).maybeSingle() : Promise.resolve({ data: null }),
-    supabase.from('usage_sessions').select('*').eq('user_id', id).order('started_at', { ascending: false }).limit(100).returns<UsageSession[]>(),
+    canSessions
+      ? supabase.from('usage_sessions').select('*').eq('user_id', id).order('started_at', { ascending: false }).limit(100).returns<UsageSession[]>()
+      : Promise.resolve({ data: [] as UsageSession[] }),
     tab === 'history'
       ? supabase.from('credit_ledger').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(200).returns<LedgerRow[]>()
       : Promise.resolve({ data: [] as LedgerRow[] })
@@ -43,7 +51,15 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
           </h1>
           <p>{c.email}</p>
         </div>
-        <CandidateActions candidateId={c.id} name={c.full_name} minutesLeft={c.minutes_left} revoked={c.status === 'revoked'} hasDevice={!!c.device_id} />
+        <CandidateActions
+          candidateId={c.id}
+          name={c.full_name}
+          minutesLeft={c.minutes_left}
+          revoked={c.status === 'revoked'}
+          hasDevice={!!c.device_id}
+          canCredits={can(admin, 'manage_credits')}
+          canAccess={can(admin, 'manage_access')}
+        />
       </div>
 
       <div className="grid-2">
@@ -79,7 +95,7 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
         </section>
       </div>
 
-      <OwnKeysToggle candidateId={c.id} allowed={c.allow_own_keys} />
+      <OwnKeysToggle candidateId={c.id} allowed={c.allow_own_keys} canEdit={can(admin, 'manage_api_keys_switch')} />
 
       <section className="card">
         <nav className="tabs" aria-label="Candidate tabs">
@@ -108,6 +124,8 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
           ) : (
             <p className="empty">No hours history yet.</p>
           )
+        ) : !canSessions ? (
+          <NoAccess what="this candidate's sessions" />
         ) : sessions && sessions.length ? (
           <div className="table-wrap">
             <table className="table">
@@ -122,9 +140,11 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
                     <td className="num">{hours(s.minutes_charged)}</td>
                     <td>{s.kind === 'mock' ? (s.mock_score != null ? `${s.mock_score}/100` : '—') : `${s.answer_count} answers`}</td>
                     <td style={{ textAlign: 'right' }}>
-                      <Link className={`btn ${s.status === 'running' ? 'btn-primary' : ''}`} href={`/sessions/${s.id}`}>
-                        {s.status === 'running' ? <><Icon name="pulse" /> Watch live</> : 'View'}
-                      </Link>
+                      {canTranscripts && (
+                        <Link className={`btn ${s.status === 'running' ? 'btn-primary' : ''}`} href={`/sessions/${s.id}`}>
+                          {s.status === 'running' ? <><Icon name="pulse" /> Watch live</> : 'View'}
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -13,6 +13,7 @@ export interface Profile {
   created_by: string | null
   created_at: string
   last_active_at: string | null
+  permissions?: string[]
 }
 
 export interface UsageSession {
@@ -81,4 +82,6 @@ export interface AdminUser {
   email: string
   fullName: string
   role: 'admin' | 'super_admin'
+  /** Ignored for super admins (they can do everything). */
+  permissions: string[]
 }

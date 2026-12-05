@@ -38,7 +38,7 @@ const createSchema = z.object({
 
 export async function createCandidate(input: z.input<typeof createSchema>): Promise<ActionResult<CodeResult>> {
   return runAction(async () => {
-    const admin = await requireAdmin()
+    const admin = await requireAdmin({ permission: 'add_candidates' })
     const v = parse(createSchema, input)
     const minutes = Math.round(v.hours * 60)
     const code = generateAccessCode()
@@ -58,7 +58,7 @@ export async function createCandidate(input: z.input<typeof createSchema>): Prom
 
 export async function adjustHours(input: { candidateId: string; hours: number; note?: string }): Promise<ActionResult<{ minutesLeft: number }>> {
   return runAction(async () => {
-    const admin = await requireAdmin()
+    const admin = await requireAdmin({ permission: 'manage_credits' })
     const candidateId = parse(id, input.candidateId)
     const delta = parse(minutesFromHours, input.hours)
     if (delta === 0) throw new AppError('invalid_minutes', 400, 'Enter a number of hours.')
@@ -72,7 +72,7 @@ export async function adjustHours(input: { candidateId: string; hours: number; n
 
 export async function regenerateCode(input: { candidateId: string }): Promise<ActionResult<CodeResult>> {
   return runAction(async () => {
-    const admin = await requireAdmin()
+    const admin = await requireAdmin({ permission: 'manage_access' })
     const candidateId = parse(id, input.candidateId)
     const code = generateAccessCode()
     await rpc('regenerate_code', {
@@ -102,7 +102,7 @@ export async function regenerateCode(input: { candidateId: string }): Promise<Ac
 /** Shows or hides the API keys section in this candidate's desktop app. */
 export async function setOwnKeys(input: { candidateId: string; allow: boolean }): Promise<ActionResult> {
   return runAction(async () => {
-    const admin = await requireAdmin()
+    const admin = await requireAdmin({ permission: 'manage_api_keys_switch' })
     const candidateId = parse(id, input.candidateId)
     await rpc('set_allow_own_keys', { p_actor: admin.id, p_user: candidateId, p_allow: input.allow === true })
     revalidatePath(`/candidates/${candidateId}`)
@@ -112,7 +112,7 @@ export async function setOwnKeys(input: { candidateId: string; allow: boolean })
 
 export async function resetDevice(candidateId: string): Promise<ActionResult> {
   return runAction(async () => {
-    const admin = await requireAdmin()
+    const admin = await requireAdmin({ permission: 'manage_access' })
     await rpc('reset_device', { p_actor: admin.id, p_user: parse(id, candidateId) })
     revalidatePath(`/candidates/${candidateId}`)
     return undefined
@@ -121,7 +121,7 @@ export async function resetDevice(candidateId: string): Promise<ActionResult> {
 
 export async function revokeCandidate(candidateId: string): Promise<ActionResult> {
   return runAction(async () => {
-    const admin = await requireAdmin()
+    const admin = await requireAdmin({ permission: 'manage_access' })
     await rpc('revoke_candidate', { p_actor: admin.id, p_user: parse(id, candidateId) })
     revalidatePath(`/candidates/${candidateId}`)
     revalidatePath('/candidates')

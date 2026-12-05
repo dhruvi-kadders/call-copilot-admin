@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { AppError } from '../errors'
 import { rpc, serviceClient } from '../supabase/service'
 import { userClient } from '../supabase/server'
+import { can, type Permission } from '../permissions'
 import type { AdminUser, Profile } from '../types'
 
 /** The signed-in admin, or null. Activates an invited admin on first sign-in. Cached per request. */
@@ -25,7 +26,8 @@ export const getCurrentAdmin = cache(async (): Promise<AdminUser | null> => {
     authUserId: authUser.id,
     email: profile.email,
     fullName: profile.full_name,
-    role: profile.role as AdminUser['role']
+    role: profile.role as AdminUser['role'],
+    permissions: profile.permissions ?? []
   }
 })
 
@@ -44,11 +46,20 @@ export async function requireSuperAdminPage(): Promise<AdminUser> {
 }
 
 /** For server actions and admin route handlers. */
-export async function requireAdmin(opts: { superAdmin?: boolean } = {}): Promise<AdminUser> {
+export async function requireAdmin(opts: { superAdmin?: boolean; permission?: Permission } = {}): Promise<AdminUser> {
   const admin = await getCurrentAdmin()
   if (!admin) throw new AppError('unauthenticated', 401, 'Your session has expired. Please sign in again.')
   if (opts.superAdmin && admin.role !== 'super_admin') {
     throw new AppError('not_allowed', 403, 'Only super admins can do that.')
   }
+  if (opts.permission && !can(admin, opts.permission)) {
+    throw new AppError('not_allowed', 403, "You don't have access to do that. Ask a super admin.")
+  }
   return admin
+}
+
+/** For pages that need a permission: returns the admin, or null when they lack it (show a notice). */
+export async function adminWith(permission: Permission): Promise<{ admin: AdminUser; allowed: boolean }> {
+  const admin = await requireAdminPage()
+  return { admin, allowed: can(admin, permission) }
 }

@@ -6,7 +6,7 @@ import { CANDIDATE_STATES, candidateState, STATE_TONE, type CandidateOverview } 
 import { hours, relativeDay } from '@/lib/format'
 import { AddCandidateDialog } from './AddCandidateDialog'
 
-export function CandidatesView({ rows }: { rows: CandidateOverview[] }) {
+export function CandidatesView({ rows, canAdd }: { rows: CandidateOverview[]; canAdd: boolean }) {
   const [query, setQuery] = useState('')
   const [state, setState] = useState('')
   const [adding, setAdding] = useState(false)
@@ -34,10 +34,12 @@ export function CandidatesView({ rows }: { rows: CandidateOverview[] }) {
                 <option key={s}>{s}</option>
               ))}
             </select>
-            <button className="btn btn-primary" onClick={() => setAdding(true)}>
-              <Icon name="plus" strokeWidth={2.4} />
-              Add candidate
-            </button>
+            {canAdd && (
+              <button className="btn btn-primary" onClick={() => setAdding(true)}>
+                <Icon name="plus" strokeWidth={2.4} />
+                Add candidate
+              </button>
+            )}
           </div>
         </div>
         {filtered.length === 0 ? (
@@ -81,7 +83,7 @@ export function CandidatesView({ rows }: { rows: CandidateOverview[] }) {
           </div>
         )}
       </section>
-      <AddCandidateDialog open={adding} onClose={() => setAdding(false)} />
+      {canAdd && <AddCandidateDialog open={adding} onClose={() => setAdding(false)} />}
     </>
   )
 }

@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Icon } from '@/components/Icon'
 import { requireAdminPage } from '@/lib/auth/admin'
+import { can } from '@/lib/permissions'
+import { NoAccess } from '@/components/NoAccess'
 import { durationBetween, formatDateTime, hours } from '@/lib/format'
 import { userClient } from '@/lib/supabase/server'
 import { rpc } from '@/lib/supabase/service'
@@ -16,6 +18,13 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const admin = await requireAdminPage()
+  if (!can(admin, 'view_transcripts')) {
+    return (
+      <main className="page">
+        <section className="card"><NoAccess what="transcripts and AI answers" /></section>
+      </main>
+    )
+  }
   const supabase = await userClient()
   const { data: s } = await supabase.from('usage_sessions').select('*').eq('id', id).maybeSingle<UsageSession>()
   if (!s) notFound()

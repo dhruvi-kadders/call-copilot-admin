@@ -6,7 +6,7 @@ import type { SessionMessage, UsageSession } from '@/lib/types'
 /** Plain-text transcript download for admins. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin()
+    await requireAdmin({ permission: 'view_transcripts' })
     const { id } = await params
     const supabase = await userClient()
     const { data: s } = await supabase.from('usage_sessions').select('*').eq('id', id).maybeSingle<UsageSession>()

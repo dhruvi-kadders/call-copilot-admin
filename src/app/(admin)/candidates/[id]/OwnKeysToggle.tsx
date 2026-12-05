@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { setOwnKeys } from '../actions'
 
 /** Per-candidate switch for the API keys section in the desktop app. */
-export function OwnKeysToggle({ candidateId, allowed }: { candidateId: string; allowed: boolean }) {
+export function OwnKeysToggle({ candidateId, allowed, canEdit }: { candidateId: string; allowed: boolean; canEdit: boolean }) {
   const router = useRouter()
   const [on, setOn] = useState(allowed)
   const [error, setError] = useState<string | null>(null)
@@ -43,7 +43,8 @@ export function OwnKeysToggle({ candidateId, allowed }: { candidateId: string; a
           aria-labelledby="own-keys-label"
           className={`switch ${on ? 'on' : ''}`}
           onClick={toggle}
-          disabled={pending}
+          disabled={pending || !canEdit}
+          title={canEdit ? undefined : "You don't have permission to change this"}
         >
           <span />
         </button>

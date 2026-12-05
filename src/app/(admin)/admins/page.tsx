@@ -22,6 +22,7 @@ export default async function AdminsPage() {
     role: a.role as 'admin' | 'super_admin',
     status: a.status,
     candidatesAdded: added.get(a.id) ?? 0,
+    permissions: a.permissions ?? [],
     isMe: a.id === me.id
   }))
   return (
@@ -29,7 +30,7 @@ export default async function AdminsPage() {
       <div className="page-head">
         <div>
           <h1>Admins</h1>
-          <p>Admins add candidates, manage hours and review sessions. Super admins also manage admins and Settings.</p>
+          <p>Choose what each admin can do. Super admins can do everything, including managing admins and Settings.</p>
         </div>
       </div>
       <AdminsView rows={rows} />

@@ -10,7 +10,15 @@ import { CodeResultView } from '../CodeResultView'
 type Open = null | 'hours' | 'code' | 'device' | 'revoke'
 const TILES = [1, 2, 3, 5, 10]
 
-export function CandidateActions(props: { candidateId: string; name: string; minutesLeft: number; revoked: boolean; hasDevice: boolean }) {
+export function CandidateActions(props: {
+  candidateId: string
+  name: string
+  minutesLeft: number
+  revoked: boolean
+  hasDevice: boolean
+  canCredits: boolean
+  canAccess: boolean
+}) {
   const router = useRouter()
   const [open, setOpen] = useState<Open>(null)
   const [error, setError] = useState<string | null>(null)
@@ -53,12 +61,18 @@ export function CandidateActions(props: { candidateId: string; name: string; min
 
   return (
     <div className="actions">
-      <button className="btn btn-primary" onClick={() => setOpen('hours')} disabled={props.revoked}>
-        <Icon name="plus" strokeWidth={2.4} /> Add hours
-      </button>
-      <button className="btn" onClick={() => setOpen('code')}>{props.revoked ? 'Restore with new code' : 'Regenerate code'}</button>
-      {props.hasDevice && !props.revoked && <button className="btn" onClick={() => setOpen('device')}>Reset device</button>}
-      {!props.revoked && <button className="btn btn-danger" onClick={() => setOpen('revoke')}>Revoke access</button>}
+      {props.canCredits && (
+        <button className="btn btn-primary" onClick={() => setOpen('hours')} disabled={props.revoked}>
+          <Icon name="plus" strokeWidth={2.4} /> Add hours
+        </button>
+      )}
+      {props.canAccess && (
+        <>
+          <button className="btn" onClick={() => setOpen('code')}>{props.revoked ? 'Restore with new code' : 'Regenerate code'}</button>
+          {props.hasDevice && !props.revoked && <button className="btn" onClick={() => setOpen('device')}>Reset device</button>}
+          {!props.revoked && <button className="btn btn-danger" onClick={() => setOpen('revoke')}>Revoke access</button>}
+        </>
+      )}
 
       <Dialog open={open === 'hours'} onClose={close} title={mode === 'add' ? 'Add hours' : 'Remove hours'} description={`${props.name} has ${formatMinutes(props.minutesLeft)} left.`}>
         <form onSubmit={submitHours}>

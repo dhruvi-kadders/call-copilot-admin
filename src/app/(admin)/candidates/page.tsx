@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { Icon, type IconName } from '@/components/Icon'
 import { candidateState, type CandidateOverview } from '@/lib/candidates'
 import { hours } from '@/lib/format'
+import { requireAdminPage } from '@/lib/auth/admin'
+import { can } from '@/lib/permissions'
 import { userClient } from '@/lib/supabase/server'
 import { CandidatesView } from './CandidatesView'
 
@@ -21,6 +23,7 @@ function Stat({ label, value, sub, icon, tone }: { label: string; value: string;
 }
 
 export default async function CandidatesPage() {
+  const admin = await requireAdminPage()
   const supabase = await userClient()
   const { data, error } = await supabase
     .from('candidate_overview')
@@ -48,7 +51,7 @@ export default async function CandidatesPage() {
         <Stat label="Hours used" value={hours(used)} sub="Across all candidates" icon="chart" tone="orange" />
         <Stat label="Hours left" value={hours(left)} sub="Unused balance" icon="clock" tone="blue" />
       </div>
-      <CandidatesView rows={rows} />
+      <CandidatesView rows={rows} canAdd={can(admin, 'add_candidates')} />
     </main>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { can } from '@/lib/permissions'
 import type { AdminUser } from '@/lib/types'
 import { Icon, type IconName } from './Icon'
 
@@ -30,7 +31,7 @@ export function Sidebar({ admin }: { admin: AdminUser }) {
       </Link>
       <nav aria-label="Main" style={{ display: 'contents' }}>
         <SideLink href="/candidates" icon="users" label="Candidates" />
-        <SideLink href="/sessions" icon="pulse" label="Sessions" />
+        {can(admin, 'view_sessions') && <SideLink href="/sessions" icon="pulse" label="Sessions" />}
         {isSuper && (
           <>
             <span className="side-section">Super admin</span>
