@@ -2,13 +2,13 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { Icon } from '@/components/Icon'
+import { Pager, usePagination } from '@/components/Pager'
 import { durationBetween, formatDateTime, hours } from '@/lib/format'
 import type { UsageSession } from '@/lib/types'
 
 export type SessionRow = UsageSession & { candidateName: string; candidateEmail: string }
 
 const ENDED_BY: Record<string, string> = { credits: 'Out of hours', admin: 'Ended by admin', timeout: 'App disconnected' }
-
 /**
  * Search filters as you type: candidate name, email, role and company (the session title is
  * "Company · Role", or "Mock interview · Role · Company"). Several words narrow it down.
@@ -34,6 +34,8 @@ export function SessionsTable({ rows, canTranscripts }: { rows: SessionRow[]; ca
       })
   }, [rows, query, newestFirst])
 
+  const { pageItems: visible, reset, pager } = usePagination(shown)
+
   return (
     <>
       <div className="card-head">
@@ -42,7 +44,10 @@ export function SessionsTable({ rows, canTranscripts }: { rows: SessionRow[]; ca
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              reset()
+            }}
             placeholder="Search by name, email, role or company"
             aria-label="Search sessions"
           />
@@ -51,7 +56,10 @@ export function SessionsTable({ rows, canTranscripts }: { rows: SessionRow[]; ca
             className="sort-toggle"
             title={newestFirst ? 'Newest first' : 'Oldest first'}
             aria-label={newestFirst ? 'Sorted newest first. Switch to oldest first' : 'Sorted oldest first. Switch to newest first'}
-            onClick={() => setNewestFirst(!newestFirst)}
+            onClick={() => {
+              setNewestFirst(!newestFirst)
+              reset()
+            }}
           >
             <Icon name="sort" size={14} />
           </button>
@@ -67,21 +75,34 @@ export function SessionsTable({ rows, canTranscripts }: { rows: SessionRow[]; ca
             : 'No matches. Try a different search or tab.'}
         </p>
       ) : (
+        <>
         <div className="table-wrap">
-          <table className="table">
+          <table className="table sessions-table">
+            <colgroup>
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '23%' }} />
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '11%' }} />
+            </colgroup>
             <thead>
               <tr><th>Candidate</th><th>Session</th><th>Type</th><th>Started</th><th>Duration</th><th>Credits</th><th>Result</th><th><span className="sr-only">Open</span></th></tr>
             </thead>
             <tbody>
-              {shown.map((s) => (
+              {visible.map((s) => (
                 <tr key={s.id}>
                   <td>
                     <Link href={`/candidates/${s.user_id}`} className="cell-2" style={{ textDecoration: 'none', color: 'inherit' }}>
-                      <span>{s.candidateName}</span>
-                      <span>{s.candidateEmail}</span>
+                      <span className="clip" title={s.candidateName}>{s.candidateName}</span>
+                      <span className="clip" title={s.candidateEmail}>{s.candidateEmail}</span>
                     </Link>
                   </td>
-                  <td style={{ fontWeight: 550 }}>{s.title || (s.kind === 'mock' ? 'Mock interview' : 'Live session')}</td>
+                  <td className="session-title">
+                    <span title={s.title}>{s.title || (s.kind === 'mock' ? 'Mock interview' : 'Live session')}</span>
+                  </td>
                   <td>{s.kind === 'mock' ? <span className="chip chip-purple plain">Mock</span> : <span className="chip chip-blue plain">Live call</span>}</td>
                   <td>{formatDateTime(s.started_at)}</td>
                   <td className="num">{durationBetween(s.started_at, s.ended_at)}</td>
@@ -94,12 +115,12 @@ export function SessionsTable({ rows, canTranscripts }: { rows: SessionRow[]; ca
                     ) : s.kind === 'mock' ? (
                       s.mock_score != null ? `${s.mock_score}/100` : '—'
                     ) : (
-                      `${s.answer_count} answers`
+                      `${s.answer_count} ${s.answer_count === 1 ? 'answer' : 'answers'}`
                     )}
                   </td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td className="row-open">
                     {canTranscripts && (
-                      <Link className={`btn ${s.status === 'running' ? 'btn-primary' : ''}`} href={`/sessions/${s.id}`}>
+                      <Link className={`btn btn-sm ${s.status === 'running' ? 'btn-primary' : ''}`} href={`/sessions/${s.id}`}>
                         {s.status === 'running' ? <><Icon name="pulse" /> Watch live</> : 'View'}
                       </Link>
                     )}
@@ -109,6 +130,8 @@ export function SessionsTable({ rows, canTranscripts }: { rows: SessionRow[]; ca
             </tbody>
           </table>
         </div>
+        <Pager {...pager} label="Sessions pages" />
+        </>
       )}
     </>
   )

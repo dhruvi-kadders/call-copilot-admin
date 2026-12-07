@@ -5,7 +5,7 @@ import { runAction, type ActionResult } from '@/lib/actions'
 import { requireAdmin } from '@/lib/auth/admin'
 import { serverEnv } from '@/lib/env'
 import { AppError } from '@/lib/errors'
-import { ALL_PERMISSIONS, isPermission, type Permission } from '@/lib/permissions'
+import { ALL_PERMISSIONS, isPermission, withRequirements, type Permission } from '@/lib/permissions'
 import { rpc, serviceClient } from '@/lib/supabase/service'
 
 const inviteSchema = z.object({
@@ -16,7 +16,7 @@ const inviteSchema = z.object({
 })
 
 function cleanPermissions(list: string[] | undefined): Permission[] {
-  return (list ?? ALL_PERMISSIONS).filter(isPermission)
+  return withRequirements((list ?? ALL_PERMISSIONS).filter(isPermission))
 }
 
 async function findAuthUserId(email: string): Promise<string | null> {

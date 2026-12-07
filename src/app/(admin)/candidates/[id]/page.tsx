@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Icon } from '@/components/Icon'
 import { candidateState, STATE_TONE, type CandidateOverview } from '@/lib/candidates'
-import { durationBetween, formatDateTime, formatMinutes, hours } from '@/lib/format'
+import { formatDateTime, formatMinutes, hours } from '@/lib/format'
 import { requireAdminPage } from '@/lib/auth/admin'
 import { can } from '@/lib/permissions'
 import { NoAccess } from '@/components/NoAccess'
@@ -11,10 +10,9 @@ import { userClient } from '@/lib/supabase/server'
 import type { LedgerRow, UsageSession } from '@/lib/types'
 import { CandidateActions } from './CandidateActions'
 import { OwnKeysToggle } from './OwnKeysToggle'
+import { CandidateSessionsTable, LedgerTable } from './CandidateTables'
 
 export const metadata: Metadata = { title: 'Candidate' }
-
-const LEDGER_LABEL: Record<LedgerRow['kind'], string> = { grant: 'Hours added', usage: 'Used', refund: 'Refund', correction: 'Hours removed' }
 
 export default async function CandidatePage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await props.params
@@ -30,10 +28,10 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
   const [{ data: creator }, { data: sessions }, { data: ledger }] = await Promise.all([
     c.created_by ? supabase.from('profiles').select('full_name').eq('id', c.created_by).maybeSingle() : Promise.resolve({ data: null }),
     canSessions
-      ? supabase.from('usage_sessions').select('*').eq('user_id', id).order('started_at', { ascending: false }).limit(100).returns<UsageSession[]>()
+      ? supabase.from('usage_sessions').select('*').eq('user_id', id).order('started_at', { ascending: false }).limit(1000).returns<UsageSession[]>()
       : Promise.resolve({ data: [] as UsageSession[] }),
     tab === 'history'
-      ? supabase.from('credit_ledger').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(200).returns<LedgerRow[]>()
+      ? supabase.from('credit_ledger').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(1000).returns<LedgerRow[]>()
       : Promise.resolve({ data: [] as LedgerRow[] })
   ])
   const state = candidateState(c)
@@ -95,7 +93,8 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
         </section>
       </div>
 
-      <OwnKeysToggle candidateId={c.id} allowed={c.allow_own_keys} canEdit={can(admin, 'manage_api_keys_switch')} />
+      {/* Only admins allowed to change the switch see this block at all. */}
+      {can(admin, 'manage_api_keys_switch') && <OwnKeysToggle candidateId={c.id} allowed={c.allow_own_keys} canEdit />}
 
       <section className="card">
         <nav className="tabs" aria-label="Candidate tabs">
@@ -103,56 +102,11 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
           <Link className="tab" href={`/candidates/${id}?tab=history`} aria-current={tab === 'history' ? 'page' : undefined}>Hours history</Link>
         </nav>
         {tab === 'history' ? (
-          ledger && ledger.length ? (
-            <div className="table-wrap">
-              <table className="table">
-                <thead><tr><th>When</th><th>Change</th><th>Hours</th><th>Note</th></tr></thead>
-                <tbody>
-                  {ledger.map((l) => (
-                    <tr key={l.id}>
-                      <td>{formatDateTime(l.created_at)}</td>
-                      <td>{LEDGER_LABEL[l.kind]}</td>
-                      <td className="num" style={{ color: l.delta_minutes < 0 ? 'var(--danger)' : 'var(--accent-strong)', fontWeight: 600 }}>
-                        {l.delta_minutes > 0 ? '+' : ''}{formatMinutes(l.delta_minutes)}
-                      </td>
-                      <td className="muted">{l.note ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty">No hours history yet.</p>
-          )
+          <LedgerTable ledger={ledger ?? []} />
         ) : !canSessions ? (
           <NoAccess what="this candidate's sessions" />
-        ) : sessions && sessions.length ? (
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Session</th><th>Type</th><th>Started</th><th>Duration</th><th>Hours</th><th>Result</th><th><span className="sr-only">Open</span></th></tr></thead>
-              <tbody>
-                {sessions.map((s) => (
-                  <tr key={s.id}>
-                    <td style={{ fontWeight: 550 }}>{s.title || (s.kind === 'mock' ? 'Mock interview' : 'Live session')}</td>
-                    <td>{s.kind === 'mock' ? <span className="chip chip-purple plain">Mock</span> : <span className="chip chip-blue plain">Live</span>}</td>
-                    <td>{formatDateTime(s.started_at)}</td>
-                    <td className="num">{durationBetween(s.started_at, s.ended_at)}</td>
-                    <td className="num">{hours(s.minutes_charged)}</td>
-                    <td>{s.kind === 'mock' ? (s.mock_score != null ? `${s.mock_score}/100` : '—') : `${s.answer_count} answers`}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      {canTranscripts && (
-                        <Link className={`btn ${s.status === 'running' ? 'btn-primary' : ''}`} href={`/sessions/${s.id}`}>
-                          {s.status === 'running' ? <><Icon name="pulse" /> Watch live</> : 'View'}
-                        </Link>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         ) : (
-          <p className="empty">No sessions yet.</p>
+          <CandidateSessionsTable sessions={sessions ?? []} canTranscripts={canTranscripts} />
         )}
       </section>
     </main>

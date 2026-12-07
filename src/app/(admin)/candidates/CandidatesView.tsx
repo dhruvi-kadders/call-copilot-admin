@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { Icon } from '@/components/Icon'
+import { Pager, usePagination } from '@/components/Pager'
 import { CANDIDATE_STATES, candidateState, STATE_TONE, type CandidateOverview } from '@/lib/candidates'
 import { hours, relativeDay } from '@/lib/format'
 import { AddCandidateDialog } from './AddCandidateDialog'
@@ -18,6 +19,7 @@ export function CandidatesView({ rows, canAdd }: { rows: CandidateOverview[]; ca
       return !q || r.full_name.toLowerCase().includes(q) || r.email.includes(q)
     })
   }, [rows, query, state])
+  const { pageItems, reset, pager } = usePagination(filtered)
 
   return (
     <>
@@ -25,10 +27,10 @@ export function CandidatesView({ rows, canAdd }: { rows: CandidateOverview[]; ca
         <div className="card-head">
           <label className="search">
             <Icon name="search" size={15} />
-            <input aria-label="Search candidates" placeholder="Search name or email" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input aria-label="Search candidates" placeholder="Search name or email" value={query} onChange={(e) => (setQuery(e.target.value), reset())} />
           </label>
           <div className="actions">
-            <select className="select" style={{ height: 36, width: 170 }} aria-label="Filter by status" value={state} onChange={(e) => setState(e.target.value)}>
+            <select className="select" style={{ height: 36, width: 170 }} aria-label="Filter by status" value={state} onChange={(e) => (setState(e.target.value), reset())}>
               <option value="">All statuses</option>
               {CANDIDATE_STATES.map((s) => (
                 <option key={s}>{s}</option>
@@ -57,7 +59,7 @@ export function CandidatesView({ rows, canAdd }: { rows: CandidateOverview[]; ca
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((r) => {
+                {pageItems.map((r) => {
                   const s = candidateState(r)
                   const total = r.minutes_used + r.minutes_left
                   const pct = total ? Math.min(100, Math.round((r.minutes_used / total) * 100)) : 0
@@ -82,6 +84,7 @@ export function CandidatesView({ rows, canAdd }: { rows: CandidateOverview[]; ca
             </table>
           </div>
         )}
+        <Pager {...pager} label="Candidates pages" />
       </section>
       {canAdd && <AddCandidateDialog open={adding} onClose={() => setAdding(false)} />}
     </>

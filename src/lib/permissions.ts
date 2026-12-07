@@ -13,11 +13,21 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number]['id']
 export const ALL_PERMISSIONS: Permission[] = PERMISSIONS.map((p) => p.id)
 
+/** Permissions that only make sense together with another: reading transcripts needs seeing sessions. */
+export const REQUIRES: Partial<Record<Permission, Permission>> = { view_transcripts: 'view_sessions' }
+
+/** Drops any permission whose requirement is missing (e.g. transcripts without sessions). */
+export function withRequirements(list: readonly Permission[]): Permission[] {
+  return list.filter((p) => !REQUIRES[p] || list.includes(REQUIRES[p]!))
+}
+
 export function isPermission(v: unknown): v is Permission {
   return typeof v === 'string' && (ALL_PERMISSIONS as string[]).includes(v)
 }
 
 /** Super admins can do everything; admins only what they were given. */
 export function can(admin: { role: 'admin' | 'super_admin'; permissions: readonly string[] }, perm: Permission): boolean {
-  return admin.role === 'super_admin' || admin.permissions.includes(perm)
+  if (admin.role === 'super_admin') return true
+  const needs = REQUIRES[perm]
+  return admin.permissions.includes(perm) && (!needs || admin.permissions.includes(needs))
 }

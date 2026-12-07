@@ -199,6 +199,8 @@ dialog.dialog::backdrop { background: rgba(24, 24, 27, 0.38); }
 .perm span { display: flex; flex-direction: column; gap: 2px; }
 .perm strong { font-weight: 600; }
 .perm small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.perm.blocked { cursor: not-allowed; background: var(--bg, #fafaf9); border-color: var(--border); }
+.perm.blocked strong { color: var(--muted); }
 
 /* Desktop-style search: icon, input, sort toggle inside one box */
 .search.search-desk { width: 380px; max-width: 100%; height: 36px; padding: 0 4px 0 12px; border-radius: 8px; flex: 0 1 380px; }
@@ -233,3 +235,20 @@ dialog.dialog::backdrop { background: rgba(24, 24, 27, 0.38); }
 .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
 .row-removed td { color: var(--muted); }
 .row-removed .cell-2 span:first-child { color: var(--text-2); }
+
+/* Sessions table: fixed columns so the View / Watch live button is always visible */
+.sessions-table { table-layout: fixed; min-width: 980px; }
+.sessions-table th, .sessions-table td { padding-left: 14px; padding-right: 14px; }
+.sessions-table th:first-child, .sessions-table td:first-child { padding-left: 20px; }
+.sessions-table th:last-child, .sessions-table td:last-child { padding-right: 20px; }
+.sessions-table .clip, .sessions-table .session-title span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sessions-table .session-title { font-weight: 550; }
+.sessions-table .row-open { text-align: right; }
+
+/* Pagination */
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--border); font-size: 13px; flex-wrap: wrap; }
+.pager-buttons { display: flex; align-items: center; gap: 6px; }
+.pager-num { min-width: 32px; padding: 0 8px; }
+.pager-num.active { background: var(--text); border-color: var(--text); color: var(--surface); }
+.pager-gap { padding: 0 4px; color: var(--muted); }
+.pager .btn:disabled { opacity: 0.45; cursor: default; }

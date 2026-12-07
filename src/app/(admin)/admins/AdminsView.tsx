@@ -1,8 +1,9 @@
 'use client'
+import { Pager, usePagination } from '@/components/Pager'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition, type FormEvent } from 'react'
 import { Dialog } from '@/components/Dialog'
-import { ALL_PERMISSIONS, PERMISSIONS, type Permission } from '@/lib/permissions'
+import { ALL_PERMISSIONS, PERMISSIONS, REQUIRES, withRequirements, type Permission } from '@/lib/permissions'
 import { inviteAdmin, removeAdmin, setAdminPermissions, setAdminRole } from './actions'
 import { RoleMenu, ROLES, type AdminRole } from './RoleMenu'
 
@@ -22,17 +23,22 @@ function PermissionChecks({ value, onChange, disabled }: { value: Permission[]; 
     <div className="perm-grid">
       {PERMISSIONS.map((p) => {
         const on = value.includes(p.id)
+        // e.g. "Read transcripts" can only be ticked while "See sessions" is ticked.
+        const needs = REQUIRES[p.id]
+        const blocked = !!needs && !value.includes(needs)
+        const needsLabel = needs ? PERMISSIONS.find((x) => x.id === needs)?.label : undefined
         return (
-          <label key={p.id} className={`perm ${on ? 'on' : ''}`}>
+          <label key={p.id} className={`perm ${on ? 'on' : ''} ${blocked ? 'blocked' : ''}`} title={blocked ? `Turn on "${needsLabel}" first` : undefined}>
             <input
               type="checkbox"
               checked={on}
-              disabled={disabled}
-              onChange={() => onChange(on ? value.filter((x) => x !== p.id) : [...value, p.id])}
+              disabled={disabled || blocked}
+              // Unticking a permission also unticks the ones that depend on it.
+              onChange={() => onChange(withRequirements(on ? value.filter((x) => x !== p.id) : [...value, p.id]))}
             />
             <span>
               <strong>{p.label}</strong>
-              <small>{p.hint}</small>
+              <small>{blocked ? `Needs "${needsLabel}".` : p.hint}</small>
             </span>
           </label>
         )
@@ -99,7 +105,7 @@ export function AdminsView({ rows }: { rows: Row[] }) {
   function openEdit(r: Row) {
     setEditing(r)
     setEditError(null)
-    setEditPerms(PERMISSIONS.map((p) => p.id).filter((id) => r.permissions.includes(id)))
+    setEditPerms(withRequirements(PERMISSIONS.map((p) => p.id).filter((id) => r.permissions.includes(id))))
   }
 
   function saveEdit() {
@@ -128,6 +134,7 @@ export function AdminsView({ rows }: { rows: Row[] }) {
   }
 
   const visible = rows.filter((r) => showRevoked || r.status !== 'revoked')
+  const { pageItems, reset, pager } = usePagination(visible)
   return (
     <>
       <section className="card">
@@ -166,7 +173,7 @@ export function AdminsView({ rows }: { rows: Row[] }) {
         <div className="card-head">
           <h2>Team</h2>
           <label className="check" style={{ fontSize: 13 }}>
-            <input type="checkbox" checked={showRevoked} onChange={(e) => setShowRevoked(e.target.checked)} /> Show removed
+            <input type="checkbox" checked={showRevoked} onChange={(e) => (setShowRevoked(e.target.checked), reset())} /> Show removed
           </label>
         </div>
         <div className="table-wrap">
@@ -181,7 +188,7 @@ export function AdminsView({ rows }: { rows: Row[] }) {
             </colgroup>
             <thead><tr><th>Admin</th><th>Role</th><th>Access</th><th>Status</th><th>Candidates</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
-              {visible.map((r) => (
+              {pageItems.map((r) => (
                 <tr key={r.id} className={r.status === 'revoked' ? 'row-removed' : undefined}>
                   <td><div className="cell-2"><span>{r.name}{r.isMe ? ' (you)' : ''}</span><span>{r.email}</span></div></td>
                   <td>
@@ -215,6 +222,7 @@ export function AdminsView({ rows }: { rows: Row[] }) {
             </tbody>
           </table>
         </div>
+        <Pager {...pager} label="Team pages" />
       </section>
 
       <Dialog

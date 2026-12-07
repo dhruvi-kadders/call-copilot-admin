@@ -314,6 +314,17 @@ describe.skipIf(!URL_)('database schema', () => {
     })
   })
 
+  describe('transcripts need sessions', () => {
+    it('drops Read transcripts when See sessions is missing, and checks both', async () => {
+      await q(`select set_admin_permissions($1, $2, array['view_transcripts'])`, [superId, adminId])
+      expect((await one<{ p: string[] }>(`select permissions as p from profiles where id = $1`, [adminId])).p).toEqual([])
+      await q(`update profiles set permissions = array['view_transcripts'] where id = $1`, [adminId]) // e.g. set before this rule
+      expect((await one<{ ok: boolean }>(`select _has_perm($1, 'view_transcripts') as ok`, [adminId])).ok).toBe(false)
+      await q(`select set_admin_permissions($1, $2, array['view_sessions', 'view_transcripts'])`, [superId, adminId])
+      expect((await one<{ ok: boolean }>(`select _has_perm($1, 'view_transcripts') as ok`, [adminId])).ok).toBe(true)
+    })
+  })
+
   describe('cross-device sync', () => {
     const put = async (user: string, records: unknown[]): Promise<number> =>
       (await one<{ n: number }>(`select sync_put($1, $2::jsonb) as n`, [user, JSON.stringify(records)])).n

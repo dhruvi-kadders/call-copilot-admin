@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_PERMISSIONS, can, isPermission } from '@/lib/permissions'
+import { ALL_PERMISSIONS, can, isPermission, withRequirements } from '@/lib/permissions'
 
 describe('admin permissions', () => {
   it('super admins can do everything regardless of their list', () => {
@@ -14,5 +14,11 @@ describe('admin permissions', () => {
   it('matches the database list', () => {
     expect(ALL_PERMISSIONS).toEqual(['add_candidates', 'manage_credits', 'manage_access', 'view_sessions', 'view_transcripts', 'manage_api_keys_switch'])
     expect(isPermission('fly')).toBe(false)
+  })
+  it('reading transcripts needs seeing sessions', () => {
+    expect(withRequirements(['view_transcripts'])).toEqual([])
+    expect(withRequirements(['view_sessions', 'view_transcripts'])).toEqual(['view_sessions', 'view_transcripts'])
+    expect(can({ role: 'admin', permissions: ['view_transcripts'] }, 'view_transcripts')).toBe(false)
+    expect(can({ role: 'admin', permissions: ['view_sessions', 'view_transcripts'] }, 'view_transcripts')).toBe(true)
   })
 })
