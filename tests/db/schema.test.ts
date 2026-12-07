@@ -313,4 +313,66 @@ describe.skipIf(!URL_)('database schema', () => {
       expect((await as(SUPER_AUTH, 'select * from device_sessions')).length).toBe(0)
     })
   })
+
+  describe('cross-device sync', () => {
+    const put = async (user: string, records: unknown[]): Promise<number> =>
+      (await one<{ n: number }>(`select sync_put($1, $2::jsonb) as n`, [user, JSON.stringify(records)])).n
+    const rows = (user: string) =>
+      q<{ kind: string; id: string; data: { v?: number } | null; deleted: boolean; has_file: boolean; rev: string }>(
+        `select kind, id, data, deleted, has_file, rev from candidate_records where user_id = $1 order by rev`,
+        [user]
+      )
+
+    it('stores records and keeps the newest copy', async () => {
+      const c = await newCandidate()
+      expect(await put(c, [{ kind: 'session', id: 's1', updatedAt: 100, data: { v: 1 } }])).toBe(1)
+      expect(await put(c, [{ kind: 'session', id: 's1', updatedAt: 50, data: { v: 0 } }])).toBe(0) // older: ignored
+      expect(await put(c, [{ kind: 'session', id: 's1', updatedAt: 200, data: { v: 2 } }])).toBe(1)
+      const r = await rows(c)
+      expect(r).toHaveLength(1)
+      expect(r[0]!.data).toEqual({ v: 2 })
+    })
+
+    it('gives every write a new rev, so devices can pull changes since a point', async () => {
+      const c = await newCandidate()
+      await put(c, [{ kind: 'doc', id: 'd1', updatedAt: 1, data: { v: 1 } }, { kind: 'mock', id: 'm1', updatedAt: 1, data: { v: 1 } }])
+      const [a, b] = await rows(c)
+      expect(Number(b!.rev)).toBeGreaterThan(Number(a!.rev))
+      await put(c, [{ kind: 'doc', id: 'd1', updatedAt: 2, data: { v: 2 } }])
+      const after = await q(`select id from candidate_records where user_id = $1 and rev > $2`, [c, b!.rev])
+      expect(after.map((x) => x.id)).toEqual(['d1'])
+    })
+
+    it('keeps deletions as tombstones and clears the PDF flag', async () => {
+      const c = await newCandidate()
+      await put(c, [{ kind: 'doc', id: 'd1', updatedAt: 1, data: { name: 'cv.pdf' } }])
+      expect((await one<{ ok: boolean }>(`select sync_mark_file($1, 'd1') as ok`, [c])).ok).toBe(true)
+      await put(c, [{ kind: 'doc', id: 'd1', updatedAt: 2, data: { name: 'renamed.pdf' } }])
+      expect((await rows(c))[0]!.has_file).toBe(true) // a rename keeps the PDF
+      await put(c, [{ kind: 'doc', id: 'd1', updatedAt: 3, deleted: true }])
+      const [r] = await rows(c)
+      expect(r!.deleted).toBe(true)
+      expect(r!.data).toBeNull()
+      expect(r!.has_file).toBe(false)
+    })
+
+    it('keeps candidates apart and refuses admins', async () => {
+      const a = await newCandidate()
+      const b = await newCandidate()
+      await put(a, [{ kind: 'session', id: 'same', updatedAt: 1, data: { v: 1 } }])
+      await put(b, [{ kind: 'session', id: 'same', updatedAt: 1, data: { v: 9 } }])
+      expect((await rows(a))[0]!.data).toEqual({ v: 1 })
+      await fails(`select sync_put($1, '[]'::jsonb)`, [adminId], 'not_allowed')
+      // Signed-in admins (and anyone else outside the API) cannot read or call any of it.
+      await db.query('savepoint s')
+      await db.query('set local role authenticated')
+      await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [SUPER_AUTH])
+      await expect(db.query(`select * from candidate_records`)).rejects.toThrow(/permission denied/)
+      await db.query('rollback to savepoint s')
+      await db.query('savepoint s2')
+      await db.query('set local role authenticated')
+      await expect(db.query(`select sync_put($1, '[]'::jsonb)`, [a])).rejects.toThrow(/permission denied/)
+      await db.query('rollback to savepoint s2')
+    })
+  })
 })
