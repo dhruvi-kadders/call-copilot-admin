@@ -7,7 +7,8 @@ import { Markdown, startsWithQuestion } from '@/components/Markdown'
 const time = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(iso))
 
 /** Transcript + AI answers. While the session is live, new rows stream in via Supabase Realtime. */
-export function LiveTranscript({ usageId, initial, live }: { usageId: string; initial: SessionMessage[]; live: boolean }) {
+/** `showAnswers: false` (mock interviews) shows only the transcript, full width. */
+export function LiveTranscript({ usageId, initial, live, showAnswers = true }: { usageId: string; initial: SessionMessage[]; live: boolean; showAnswers?: boolean }) {
   const [messages, setMessages] = useState(initial)
   const endRef = useRef<HTMLDivElement>(null)
 
@@ -34,7 +35,7 @@ export function LiveTranscript({ usageId, initial, live }: { usageId: string; in
   const answers = messages.filter((m) => m.type === 'answer')
 
   return (
-    <div className="session-layout">
+    <div className={showAnswers ? 'session-layout' : 'session-single'}>
       <section className="card" aria-label="Transcript">
         <div className="card-head"><h2>Transcript</h2><span className="muted">{transcript.length} lines</span></div>
         <div className="transcript" aria-live={live ? 'polite' : undefined}>
@@ -48,6 +49,7 @@ export function LiveTranscript({ usageId, initial, live }: { usageId: string; in
           <div ref={endRef} />
         </div>
       </section>
+      {showAnswers && (
       <section className="card" aria-label="AI answers">
         <div className="card-head"><h2>AI answers</h2><span className="muted">{answers.length}</span></div>
         <div className="answers">
@@ -61,6 +63,7 @@ export function LiveTranscript({ usageId, initial, live }: { usageId: string; in
           ))}
         </div>
       </section>
+      )}
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { runAction, type ActionResult } from '@/lib/actions'
 import { requireAdmin } from '@/lib/auth/admin'
 import { codeExpiry, generateAccessCode, hashAccessCode } from '@/lib/desktop/crypto'
+import { notifyCandidate } from '@/lib/desktop/realtime'
 import { sendAccessCodeEmail } from '@/lib/email'
 import { serverEnv } from '@/lib/env'
 import { AppError } from '@/lib/errors'
@@ -64,6 +65,7 @@ export async function adjustHours(input: { candidateId: string; hours: number; n
     if (delta === 0) throw new AppError('invalid_minutes', 400, 'Enter a number of hours.')
     const note = parse(z.string().max(300).optional(), input.note)
     const minutesLeft = await rpc<number>('adjust_minutes', { p_actor: admin.id, p_user: candidateId, p_delta: delta, p_note: note ?? null })
+    await notifyCandidate(candidateId, 'hours')
     revalidatePath(`/candidates/${candidateId}`)
     revalidatePath('/candidates')
     return { minutesLeft }
@@ -81,6 +83,7 @@ export async function regenerateCode(input: { candidateId: string }): Promise<Ac
       p_code_hash: hashAccessCode(serverEnv().APP_JWT_SECRET, code),
       p_code_expires: codeExpiry().toISOString()
     })
+    await notifyCandidate(candidateId, 'regenerated')
     const { data: c } = await serviceClient().from('candidate_overview').select('full_name, email, minutes_left').eq('id', candidateId).single()
     const mail = c
       ? await sendAccessCodeEmail(c.email, c.full_name, code, hoursLabel(c.minutes_left), false)
@@ -105,6 +108,7 @@ export async function setOwnKeys(input: { candidateId: string; allow: boolean })
     const admin = await requireAdmin({ permission: 'manage_api_keys_switch' })
     const candidateId = parse(id, input.candidateId)
     await rpc('set_allow_own_keys', { p_actor: admin.id, p_user: candidateId, p_allow: input.allow === true })
+    await notifyCandidate(candidateId, 'own_keys')
     revalidatePath(`/candidates/${candidateId}`)
     return undefined
   })
@@ -114,6 +118,7 @@ export async function resetDevice(candidateId: string): Promise<ActionResult> {
   return runAction(async () => {
     const admin = await requireAdmin({ permission: 'manage_access' })
     await rpc('reset_device', { p_actor: admin.id, p_user: parse(id, candidateId) })
+    await notifyCandidate(candidateId, 'reset_device')
     revalidatePath(`/candidates/${candidateId}`)
     return undefined
   })
@@ -123,6 +128,7 @@ export async function revokeCandidate(candidateId: string): Promise<ActionResult
   return runAction(async () => {
     const admin = await requireAdmin({ permission: 'manage_access' })
     await rpc('revoke_candidate', { p_actor: admin.id, p_user: parse(id, candidateId) })
+    await notifyCandidate(candidateId, 'revoked')
     revalidatePath(`/candidates/${candidateId}`)
     revalidatePath('/candidates')
     return undefined

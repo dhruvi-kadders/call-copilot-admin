@@ -53,12 +53,21 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
             {s.ended_by && s.ended_by !== 'user' ? ` · ended: ${s.ended_by === 'credits' ? 'out of hours' : s.ended_by}` : ''}
           </p>
         </div>
-        <a className="btn" href={`/api/admin/sessions/${id}/transcript`} download>
-          <Icon name="download" /> Download
-        </a>
+        <div className="actions">
+          {s.kind === 'mock' && s.mock_report != null && (
+            // Same report as the desktop's PDF export; opens the browser's "Save as PDF" dialog.
+            <a className="btn btn-primary" href={`/api/admin/sessions/${id}/report`} target="_blank" rel="noopener">
+              <Icon name="download" /> Download report
+            </a>
+          )}
+          <a className="btn" href={`/api/admin/sessions/${id}/transcript`} download>
+            <Icon name="download" /> Transcript
+          </a>
+        </div>
       </div>
       {s.kind === 'mock' && s.mock_report != null && <MockReport report={s.mock_report} score={s.mock_score} />}
-      <LiveTranscript usageId={id} initial={messages ?? []} live={s.status === 'running'} />
+      {/* Mock interviews have no AI answers: show the interview transcript only. */}
+      <LiveTranscript usageId={id} initial={messages ?? []} live={s.status === 'running'} showAnswers={s.kind !== 'mock'} />
     </main>
   )
 }

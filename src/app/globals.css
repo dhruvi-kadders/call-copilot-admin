@@ -252,3 +252,45 @@ dialog.dialog::backdrop { background: rgba(24, 24, 27, 0.38); }
 .pager-num.active { background: var(--text); border-color: var(--text); color: var(--surface); }
 .pager-gap { padding: 0 4px; color: var(--muted); }
 .pager .btn:disabled { opacity: 0.45; cursor: default; }
+
+/* Mock interview report: same layout as the desktop app's report */
+.mi-report { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+.mi-card { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.mi-grid { gap: 14px; }
+.mi-label { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.mi-hero { flex-direction: row; align-items: center; gap: 22px; }
+.mi-hero h2 { margin: 0 0 4px; font-size: 17px; font-weight: 650; }
+.mi-hero p { margin: 0; line-height: 1.55; color: var(--text-2); }
+.mi-ring { --c: var(--accent); width: 96px; height: 96px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 1px;
+  background: radial-gradient(closest-side, var(--surface) 80%, transparent 81% 100%), conic-gradient(var(--c) calc(var(--p) * 1%), #f1f1ef 0); }
+.mi-ring.ok { --c: #f59e0b; } .mi-ring.low { --c: var(--danger); }
+.mi-ring b { font-size: 26px; font-weight: 700; } .mi-ring span { font-size: 11px; color: var(--muted); margin-top: 8px; }
+.mi-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.mi-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font-size: 13px; }
+.mi-stat b { font-size: 18px; font-weight: 650; }
+.mi-bar { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 30px; gap: 10px; align-items: center; font-size: 13px; }
+.mi-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+.mi-track { height: 8px; border-radius: 4px; background: #f1f1ef; overflow: hidden; }
+.mi-track i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.mi-track i.ok { background: #f59e0b; } .mi-track i.low { background: var(--danger); }
+.mi-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
+.mi-q { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.mi-q-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mi-q-head svg { color: var(--muted); flex-shrink: 0; transition: transform 140ms; }
+.mi-q-head svg.rot { transform: rotate(180deg); }
+.mi-q-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mi-q-title strong { font-weight: 550; line-height: 1.45; }
+.mi-q-body { display: flex; flex-direction: column; gap: 10px; padding: 0 18px 18px 60px; }
+.mi-pre { margin: 0; white-space: pre-wrap; line-height: 1.55; }
+.mi-ideal { padding: 10px 12px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--accent-soft); }
+.mi-criteria { display: flex; flex-wrap: wrap; gap: 6px; }
+.mi-chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #f1f1ef; color: var(--muted); }
+.mi-chip b { color: var(--text); margin-left: 2px; }
+.mi-score-badge { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 9px; font-weight: 650; font-size: 13.5px; background: #f1f1ef; color: var(--muted); }
+.mi-score-badge.good { background: var(--accent-soft); color: var(--accent); }
+.mi-score-badge.ok { background: #fef3c7; color: #b45309; }
+.mi-score-badge.low { background: #fee2e2; color: var(--danger); }
+
+.session-single { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.mi-report-head h2 { margin: 0; font-size: 18px; font-weight: 650; }
+.mi-report-head p { margin: 4px 0 0; font-size: 13.5px; }

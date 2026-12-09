@@ -2,6 +2,7 @@ import { desktopRoute } from '@/lib/desktop/route'
 import { json } from '@/lib/http'
 import { desktopSettings, getAppSettings } from '@/lib/settings'
 import { serviceClient } from '@/lib/supabase/service'
+import { realtimeConfig } from '@/lib/desktop/realtime'
 
 /** Who am I, hours left, any running session, and current defaults. */
 export const GET = desktopRoute(async (_req, { userId }) => {
@@ -18,6 +19,8 @@ export const GET = desktopRoute(async (_req, { userId }) => {
     minutesLeft: balance?.minutes_left ?? 0,
     minutesUsed: balance?.minutes_used ?? 0,
     runningSession: running ? { usageId: running.id, kind: running.kind, title: running.title, startedAt: running.started_at } : null,
-    settings: desktopSettings(settings)
+    settings: desktopSettings(settings),
+    // Lets the app hear "your account changed" right away (see lib/desktop/realtime.ts).
+    realtime: realtimeConfig(userId)
   })
 })
