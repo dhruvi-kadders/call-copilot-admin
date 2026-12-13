@@ -10,6 +10,7 @@ import { serverEnv } from '@/lib/env'
 import { AppError } from '@/lib/errors'
 import { hoursLabel } from '@/lib/format'
 import { rpc, serviceClient } from '@/lib/supabase/service'
+import { removeCandidatePdfs } from '@/lib/desktop/sync'
 
 const id = z.string().uuid()
 const minutesFromHours = z.coerce.number().min(-10_000).max(10_000).transform((h) => Math.round(h * 60))
@@ -114,22 +115,31 @@ export async function setOwnKeys(input: { candidateId: string; allow: boolean })
   })
 }
 
-export async function resetDevice(candidateId: string): Promise<ActionResult> {
-  return runAction(async () => {
-    const admin = await requireAdmin({ permission: 'manage_access' })
-    await rpc('reset_device', { p_actor: admin.id, p_user: parse(id, candidateId) })
-    await notifyCandidate(candidateId, 'reset_device')
-    revalidatePath(`/candidates/${candidateId}`)
-    return undefined
-  })
-}
-
 export async function revokeCandidate(candidateId: string): Promise<ActionResult> {
   return runAction(async () => {
     const admin = await requireAdmin({ permission: 'manage_access' })
     await rpc('revoke_candidate', { p_actor: admin.id, p_user: parse(id, candidateId) })
     await notifyCandidate(candidateId, 'revoked')
     revalidatePath(`/candidates/${candidateId}`)
+    revalidatePath('/candidates')
+    return undefined
+  })
+}
+
+/** Permanently deletes a candidate and all their data. Super admins only; the email must be typed to confirm. */
+export async function deleteCandidate(input: { candidateId: string; confirmEmail: string }): Promise<ActionResult> {
+  return runAction(async () => {
+    const admin = await requireAdmin({ superAdmin: true })
+    const candidateId = parse(id, input.candidateId)
+    const confirmEmail = parse(z.string().trim().toLowerCase(), input.confirmEmail)
+    const db = serviceClient()
+    const { data: c } = await db.from('profiles').select('email').eq('id', candidateId).eq('role', 'candidate').maybeSingle()
+    if (!c) throw new AppError('candidate_not_found', 404, 'Candidate not found.')
+    if (confirmEmail !== c.email) throw new AppError('invalid_request', 400, 'The email does not match this candidate.')
+    // Sign the candidate out on their computer first, then clear the stored PDFs, then the records.
+    await notifyCandidate(candidateId, 'revoked')
+    await removeCandidatePdfs(candidateId)
+    await rpc('delete_candidate', { p_actor: admin.id, p_user: candidateId })
     revalidatePath('/candidates')
     return undefined
   })

@@ -4,10 +4,10 @@ import { useState, useTransition, type FormEvent } from 'react'
 import { Dialog } from '@/components/Dialog'
 import { Icon } from '@/components/Icon'
 import { formatMinutes } from '@/lib/format'
-import { adjustHours, regenerateCode, resetDevice, revokeCandidate, type CodeResult } from '../actions'
+import { adjustHours, deleteCandidate, regenerateCode, revokeCandidate, type CodeResult } from '../actions'
 import { CodeResultView } from '../CodeResultView'
 
-type Open = null | 'hours' | 'code' | 'device' | 'revoke'
+type Open = null | 'hours' | 'code' | 'revoke' | 'delete'
 const TILES = [1, 2, 3, 5, 10]
 
 export function CandidateActions(props: {
@@ -15,9 +15,10 @@ export function CandidateActions(props: {
   name: string
   minutesLeft: number
   revoked: boolean
-  hasDevice: boolean
   canCredits: boolean
   canAccess: boolean
+  email: string
+  canDelete: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState<Open>(null)
@@ -27,11 +28,13 @@ export function CandidateActions(props: {
   const [amount, setAmount] = useState<number | 'custom'>(1)
   const [custom, setCustom] = useState('')
   const [code, setCode] = useState<CodeResult | null>(null)
+  const [confirmEmail, setConfirmEmail] = useState('')
 
   const close = () => {
     setOpen(null)
     setError(null)
     setCode(null)
+    setConfirmEmail('')
     setMode('add')
     setAmount(1)
     setCustom('')
@@ -69,10 +72,10 @@ export function CandidateActions(props: {
       {props.canAccess && (
         <>
           <button className="btn" onClick={() => setOpen('code')}>{props.revoked ? 'Restore with new code' : 'Regenerate code'}</button>
-          {props.hasDevice && !props.revoked && <button className="btn" onClick={() => setOpen('device')}>Reset device</button>}
           {!props.revoked && <button className="btn btn-danger" onClick={() => setOpen('revoke')}>Revoke access</button>}
         </>
       )}
+      {props.canDelete && <button className="btn btn-danger" onClick={() => setOpen('delete')}>Delete candidate</button>}
 
       <Dialog open={open === 'hours'} onClose={close} title={mode === 'add' ? 'Add hours' : 'Remove hours'} description={`${props.name} has ${formatMinutes(props.minutesLeft)} left.`}>
         <form onSubmit={submitHours}>
@@ -138,15 +141,40 @@ export function CandidateActions(props: {
         )}
       </Dialog>
 
-      <Dialog open={open === 'device'} onClose={close} title="Reset device?">
-        <div className="dialog-body">
-          <p style={{ margin: 0 }}>{props.name} is signed out of their current computer. To sign in on another computer they need a new access code (use Regenerate code).</p>
-          {error && <p className="form-error" role="alert">{error}</p>}
-        </div>
-        <div className="dialog-foot">
-          <button className="btn" onClick={close}>Cancel</button>
-          <button className="btn btn-primary" disabled={pending} onClick={() => simple(() => resetDevice(props.candidateId))}>{pending ? 'Resetting…' : 'Reset device'}</button>
-        </div>
+      <Dialog open={open === 'delete'} onClose={close} title="Delete candidate?">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            start(async () => {
+              const r = await deleteCandidate({ candidateId: props.candidateId, confirmEmail })
+              if (!r.ok) return setError(r.error)
+              close()
+              router.push('/candidates')
+              router.refresh()
+            })
+          }}
+        >
+          <div className="dialog-body">
+            <p style={{ margin: 0 }}>
+              This permanently deletes {props.name} and all their data: sessions, transcripts, answers, hours history, resumes and access codes. It cannot be undone.
+            </p>
+            <p className="muted" style={{ margin: 0 }}>Their computer is signed out. Files already saved on that computer are not removed.</p>
+            <label className="field">
+              <span>Type <strong>{props.email}</strong> to confirm</span>
+              <input className="input" value={confirmEmail} onChange={(e) => setConfirmEmail(e.target.value)} autoComplete="off" aria-label="Confirm candidate email" />
+            </label>
+            {error && <p className="form-error" role="alert">{error}</p>}
+          </div>
+          <div className="dialog-foot">
+            <button type="button" className="btn" onClick={close}>Cancel</button>
+            <button
+              className="btn btn-danger"
+              disabled={pending || confirmEmail.trim().toLowerCase() !== props.email.toLowerCase()}
+            >
+              {pending ? 'Deleting…' : 'Delete permanently'}
+            </button>
+          </div>
+        </form>
       </Dialog>
 
       <Dialog open={open === 'revoke'} onClose={close} title="Revoke access?">

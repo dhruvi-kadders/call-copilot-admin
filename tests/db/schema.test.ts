@@ -226,7 +226,6 @@ describe.skipIf(!URL_)('database schema', () => {
     await fails(`select create_candidate($1, 'X', 'x@x.com', 60, 'hx', now() + interval '1 day')`, [adminId], 'not_allowed')
     await fails('select adjust_minutes($1, $2, 60, null)', [adminId, id], 'not_allowed')
     await fails(`select regenerate_code($1, $2, 'h9', now() + interval '1 day')`, [adminId, id], 'not_allowed')
-    await fails('select reset_device($1, $2)', [adminId, id], 'not_allowed')
     await fails('select revoke_candidate($1, $2)', [adminId, id], 'not_allowed')
     await fails('select set_allow_own_keys($1, $2, true)', [adminId, id], 'not_allowed')
     await fails('select log_transcript_view($1, gen_random_uuid())', [adminId], 'not_allowed')

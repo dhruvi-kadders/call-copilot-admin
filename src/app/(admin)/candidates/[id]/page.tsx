@@ -54,9 +54,10 @@ export default async function CandidatePage(props: { params: Promise<{ id: strin
           name={c.full_name}
           minutesLeft={c.minutes_left}
           revoked={c.status === 'revoked'}
-          hasDevice={!!c.device_id}
           canCredits={can(admin, 'manage_credits')}
           canAccess={can(admin, 'manage_access')}
+          email={c.email}
+          canDelete={admin.role === 'super_admin'}
         />
       </div>
 
