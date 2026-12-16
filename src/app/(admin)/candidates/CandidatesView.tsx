@@ -48,7 +48,7 @@ export function CandidatesView({ rows, canAdd }: { rows: CandidateOverview[]; ca
           <p className="empty">{rows.length === 0 ? 'No candidates yet. Add your first one.' : 'No candidates match.'}</p>
         ) : (
           <div className="table-wrap">
-            <table className="table">
+            <table className="table stack-sm">
               <thead>
                 <tr>
                   <th>Candidate</th>
@@ -68,13 +68,13 @@ export function CandidatesView({ rows, canAdd }: { rows: CandidateOverview[]; ca
                       <td>
                         <div className="cell-2"><span>{r.full_name}</span><span>{r.email}</span></div>
                       </td>
-                      <td>
+                      <td data-label="Credits used">
                         <span className="num"><strong>{hours(r.minutes_used)}</strong> / {hours(total)} · {hours(r.minutes_left)} h left</span>
                         <div className="bar" aria-hidden="true"><i className={r.minutes_left <= 0 ? 'full' : ''} style={{ width: `${pct}%` }} /></div>
                       </td>
-                      <td><span className={`chip chip-${STATE_TONE[s]} ${s === 'Live' ? 'chip-live' : ''}`}>{s}</span></td>
-                      <td className="muted">{r.is_live ? 'Now' : relativeDay(r.last_active_at)}</td>
-                      <td style={{ textAlign: 'right' }}>
+                      <td data-label="Status"><span className={`chip chip-${STATE_TONE[s]} ${s === 'Live' ? 'chip-live' : ''}`}>{s}</span></td>
+                      <td className="muted" data-label="Last active">{r.is_live ? 'Now' : relativeDay(r.last_active_at)}</td>
+                      <td className="row-open" style={{ textAlign: 'right' }}>
                         <Link className="btn" href={`/candidates/${r.id}`}>Manage</Link>
                       </td>
                     </tr>

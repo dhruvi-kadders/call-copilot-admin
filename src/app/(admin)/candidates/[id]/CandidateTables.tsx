@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { Icon } from '@/components/Icon'
+import { SessionTitle } from '@/components/SessionTitle'
 import { Pager, usePagination } from '@/components/Pager'
 import { durationBetween, formatDateTime, formatMinutes, hours } from '@/lib/format'
 import type { LedgerRow, UsageSession } from '@/lib/types'
@@ -14,30 +15,30 @@ export function CandidateSessionsTable({ sessions, canTranscripts }: { sessions:
   return (
     <>
       <div className="table-wrap">
-        <table className="table sessions-table candidate-sessions">
+        <table className="table sessions-table candidate-sessions stack-sm">
           <colgroup>
-            <col style={{ width: '32%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '14%' }} />
+            <col style={{ width: '27%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '15%' }} />
             <col style={{ width: '10%' }} />
             <col style={{ width: '9%' }} />
-            <col style={{ width: '13%' }} />
-            <col style={{ width: '12%' }} />
+            <col style={{ width: '15%' }} />
+            <col style={{ width: '15%' }} />
           </colgroup>
           <thead>
-            <tr><th>Session</th><th>Type</th><th>Started</th><th>Duration</th><th>Hours</th><th>Result</th><th><span className="sr-only">Open</span></th></tr>
+            <tr><th>Session</th><th>Type</th><th>Started</th><th className="col-duration">Duration</th><th>Hours</th><th>Result</th><th><span className="sr-only">Open</span></th></tr>
           </thead>
           <tbody>
             {pageItems.map((s) => (
               <tr key={s.id}>
                 <td className="session-title">
-                  <span title={s.title}>{s.title || (s.kind === 'mock' ? 'Mock interview' : 'Live session')}</span>
+                  <SessionTitle title={s.title} kind={s.kind} />
                 </td>
-                <td>{s.kind === 'mock' ? <span className="chip chip-purple plain">Mock</span> : <span className="chip chip-blue plain">Live</span>}</td>
-                <td>{formatDateTime(s.started_at)}</td>
-                <td className="num">{durationBetween(s.started_at, s.ended_at)}</td>
-                <td className="num">{hours(s.minutes_charged)}</td>
-                <td>
+                <td data-label="Type">{s.kind === 'mock' ? <span className="chip chip-purple plain">Mock</span> : <span className="chip chip-blue plain">Live</span>}</td>
+                <td data-label="Started">{formatDateTime(s.started_at)}</td>
+                <td className="num col-duration" data-label="Duration">{durationBetween(s.started_at, s.ended_at)}</td>
+                <td className="num" data-label="Hours">{hours(s.minutes_charged)}</td>
+                <td data-label="Result">
                   {s.status === 'running' ? (
                     <span className="chip chip-red chip-live">Live</span>
                   ) : s.kind === 'mock' ? (
@@ -70,17 +71,17 @@ export function LedgerTable({ ledger }: { ledger: LedgerRow[] }) {
   return (
     <>
       <div className="table-wrap">
-        <table className="table">
+        <table className="table stack-sm">
           <thead><tr><th>When</th><th>Change</th><th>Hours</th><th>Note</th></tr></thead>
           <tbody>
             {pageItems.map((l) => (
               <tr key={l.id}>
-                <td>{formatDateTime(l.created_at)}</td>
-                <td>{LEDGER_LABEL[l.kind]}</td>
-                <td className="num" style={{ color: l.delta_minutes < 0 ? 'var(--danger)' : 'var(--accent-strong)', fontWeight: 600 }}>
+                <td data-label="When">{formatDateTime(l.created_at)}</td>
+                <td data-label="Change">{LEDGER_LABEL[l.kind]}</td>
+                <td className="num" data-label="Hours" style={{ color: l.delta_minutes < 0 ? 'var(--danger)' : 'var(--accent-strong)', fontWeight: 600 }}>
                   {l.delta_minutes > 0 ? '+' : ''}{formatMinutes(l.delta_minutes)}
                 </td>
-                <td className="muted">{l.note ?? '—'}</td>
+                <td className="muted" data-label="Note">{l.note ?? '—'}</td>
               </tr>
             ))}
           </tbody>

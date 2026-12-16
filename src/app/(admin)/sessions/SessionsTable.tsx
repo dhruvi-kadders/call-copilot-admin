@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon'
 import { Pager, usePagination } from '@/components/Pager'
 import { durationBetween, formatDateTime, hours } from '@/lib/format'
 import type { UsageSession } from '@/lib/types'
+import { SessionTitle } from '@/components/SessionTitle'
 
 export type SessionRow = UsageSession & { candidateName: string; candidateEmail: string }
 
@@ -101,7 +102,7 @@ export function SessionsTable({ rows, canTranscripts }: { rows: SessionRow[]; ca
                     </Link>
                   </td>
                   <td className="session-title">
-                    <span title={s.title}>{s.title || (s.kind === 'mock' ? 'Mock interview' : 'Live session')}</span>
+                    <SessionTitle title={s.title} kind={s.kind} />
                   </td>
                   <td>{s.kind === 'mock' ? <span className="chip chip-purple plain">Mock</span> : <span className="chip chip-blue plain">Live call</span>}</td>
                   <td>{formatDateTime(s.started_at)}</td>
