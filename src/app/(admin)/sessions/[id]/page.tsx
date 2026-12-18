@@ -63,9 +63,6 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           <a className="btn" href={`/api/admin/sessions/${id}/transcript?format=pdf`} download>
             <Icon name="download" /> Transcript PDF
           </a>
-          <a className="btn btn-ghost" href={`/api/admin/sessions/${id}/transcript`} download>
-            Text
-          </a>
         </div>
       </div>
       {s.kind === 'mock' && s.mock_report != null && <MockReport report={s.mock_report} score={s.mock_score} />}
