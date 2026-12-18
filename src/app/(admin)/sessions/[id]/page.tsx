@@ -60,8 +60,11 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
               <Icon name="download" /> Download report
             </a>
           )}
-          <a className="btn" href={`/api/admin/sessions/${id}/transcript`} download>
-            <Icon name="download" /> Transcript
+          <a className="btn" href={`/api/admin/sessions/${id}/transcript?format=pdf`} download>
+            <Icon name="download" /> Transcript PDF
+          </a>
+          <a className="btn btn-ghost" href={`/api/admin/sessions/${id}/transcript`} download>
+            Text
           </a>
         </div>
       </div>
