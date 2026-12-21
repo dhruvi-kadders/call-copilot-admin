@@ -12,7 +12,7 @@ export function SetPasswordForm() {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const password = String(f.get('password') ?? '')
-    if (password.length < 10) return setError('Use at least 10 characters.')
+    if (password.length < 8) return setError('Use at least 8 characters.')
     if (password !== String(f.get('confirm') ?? '')) return setError('Passwords do not match.')
     setBusy(true)
     const { error: err } = await browserClient().auth.updateUser({ password })
@@ -26,11 +26,11 @@ export function SetPasswordForm() {
     <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <label className="field">
         <span>New password</span>
-        <input className="input" name="password" type="password" autoComplete="new-password" required minLength={10} />
+        <input className="input" name="password" type="password" autoComplete="new-password" required minLength={8} />
       </label>
       <label className="field">
         <span>Confirm password</span>
-        <input className="input" name="confirm" type="password" autoComplete="new-password" required minLength={10} />
+        <input className="input" name="confirm" type="password" autoComplete="new-password" required minLength={8} />
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</button>

@@ -13,7 +13,7 @@ export default async function SetPasswordPage() {
       <div className="card auth-card">
         <div>
           <h1>Choose a password</h1>
-          <p className="muted" style={{ margin: '6px 0 0' }}>For {data.user.email}. At least 10 characters.</p>
+          <p className="muted" style={{ margin: '6px 0 0' }}>For {data.user.email}. At least 8 characters.</p>
         </div>
         <SetPasswordForm />
       </div>
